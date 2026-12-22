@@ -1,5 +1,5 @@
 // Keeps the game working offline. Bump the version number when the game changes.
-const CACHE = 'sharks-v1';
+const CACHE = 'sharks-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

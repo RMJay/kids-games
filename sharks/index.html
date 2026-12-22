@@ -57,7 +57,7 @@ const SPECIES = [
 ];
 const LAST = SPECIES.length - 1;
 const lenOf = i => 40 + i * (160 / LAST);
-const need = i => 6 + i;
+const need = i => 5 + Math.floor(i / 2);
 
 // ================= INPUT =================
 const keys = {};
@@ -142,6 +142,7 @@ function wrapText(text, x, y, maxW, lh) {
   }
   if (line) ctx.fillText(line, x, y);
 }
+const aOrAn = n => (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n;
 const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 // ================= STATE =================
@@ -189,7 +190,7 @@ function spawnFood() {
   len = Math.max(13, len);
   if (kind === 'fish' && len > L * 0.32) val = 2;
   food.push({ kind, len, val, x: p.x, y: p.y, ang: rand(0, Math.PI * 2),
-              speed: kind === 'plankton' ? 0.3 : rand(0.7, 1.3), hue: rand(0, 360), wig: rand(0, 6) });
+              speed: kind === 'plankton' ? 0.3 : rand(0.4, 0.8), hue: rand(0, 360), wig: rand(0, 6) });
 }
 function spawnRival() {
   let idx;
@@ -198,7 +199,7 @@ function spawnRival() {
   const dir = Math.random() < 0.5 ? 1 : -1, RL = lenOf(idx);
   const base = dir > 0 ? rand(-0.2, 0.2) : Math.PI + rand(-0.2, 0.2);
   rivals.push({ sp: idx, dir, x: dir > 0 ? -RL : W + RL, y: rand(110, H - 60), ang: base, baseAng: base,
-                speed: idx === 10 ? 2.2 : rand(1.1, 1.7), wag: 0, seed: rand(0, 100), age: 0, onScreen: false });
+                speed: idx < cur ? rand(0.6, 0.9) : idx === 10 ? 2.2 : rand(1.1, 1.7), wag: 0, seed: rand(0, 100), age: 0, onScreen: false });
 }
 function spawnJelly() {
   const p = farPoint(220);
@@ -233,7 +234,7 @@ function update() {
   if (dx || dy) { const m = Math.hypot(dx, dy); tx = dx / m * sp.speed; ty = dy / m * sp.speed; }
   else if (lastInput === 'mouse' && mouse.active) {
     const mx = mouse.x - player.x, my = mouse.y - player.y, d = Math.hypot(mx, my);
-    if (d > L * 0.3) { const s = sp.speed * Math.min(1, d / 120); tx = mx / d * s; ty = my / d * s; }
+    if (d > L * 0.3) { const s = sp.speed * Math.min(1, d / 50); tx = mx / d * s; ty = my / d * s; }
   }
   player.vx += (tx - player.vx) * 0.07; player.vy += (ty - player.vy) * 0.07;
   player.x += player.vx; player.y += player.vy;
@@ -250,8 +251,8 @@ function update() {
     f.wig += 0.18;
     const d = Math.hypot(f.x - player.x, f.y - player.y);
     let s = f.speed;
-    if (f.kind !== 'plankton' && d < L * 1.5 + 40) {
-      f.ang += angDiff(f.ang, Math.atan2(f.y - player.y, f.x - player.x)) * 0.08; s *= 1.8;
+    if (f.kind !== 'plankton' && d < L * 1.2 + 30) {
+      f.ang += angDiff(f.ang, Math.atan2(f.y - player.y, f.x - player.x)) * 0.04; s *= 1.1;
     } else f.ang += rand(-0.06, 0.06);
     f.x += Math.cos(f.ang) * s; f.y += Math.sin(f.ang) * s;
     if (f.x < 20) { f.x = 20; f.ang = Math.PI - f.ang; }
@@ -261,8 +262,10 @@ function update() {
   }
   const mouthX = player.x + Math.cos(player.ang) * L * 0.42, mouthY = player.y + Math.sin(player.ang) * L * 0.42;
   for (let i = food.length - 1; i >= 0; i--) {
-    const f = food[i];
-    if (Math.hypot(f.x - mouthX, f.y - mouthY) < f.len * 0.4 + L * 0.14) { food.splice(i, 1); eat(f); if (state !== 'play') return; }
+    const f = food[i], d = Math.hypot(f.x - mouthX, f.y - mouthY);
+    // gentle "magnet": food close to the mouth gets slurped in
+    if (d < L * 0.6 + 35) { f.x += (mouthX - f.x) * 0.12; f.y += (mouthY - f.y) * 0.12; }
+    if (d < f.len * 0.5 + L * 0.22) { food.splice(i, 1); eat(f); if (state !== 'play') return; }
   }
   while (food.length < 10) spawnFood();
 
@@ -290,9 +293,23 @@ function update() {
       const hx = r.x + Math.cos(r.ang) * RL * 0.25, hy = r.y + Math.sin(r.ang) * RL * 0.25;
       if (Math.hypot(player.x - hx, player.y - hy) < RL * 0.18 + L * 0.12 ||
           Math.hypot(player.x - r.x, player.y - r.y) < RL * 0.14 + L * 0.12) {
-        hurt('A ' + rs.name + ' bumped you!', r.x, r.y);
+        { const who = aOrAn(rs.name); hurt(who[0].toUpperCase() + who.slice(1) + ' bumped you!', r.x, r.y); }
         if (state !== 'play') return;
       }
+    }
+  }
+  // smaller sharks (blue tags) can be tagged for bonus growth
+  for (const r of rivals) {
+    if (r.sp < cur && !r.caught && Math.hypot(mouthX - r.x, mouthY - r.y) < lenOf(r.sp) * 0.35 + L * 0.2) {
+      const rs = SPECIES[r.sp];
+      r.caught = true; xp += 3; eaten++;
+      floatText(r.x, r.y - 20, '+3', '#7fffd4');
+      burst(r.x, r.y, 14, 'rgba(127,255,212,.9)'); sfx.spot();
+      say('You tagged ' + aOrAn(rs.name) + '! +3');
+      r.speed = 3; r.ang = r.baseAng = Math.atan2(r.y - player.y, r.x - player.x);
+      r.dir = Math.cos(r.ang) >= 0 ? 1 : -1;
+      checkGrow();
+      if (state !== 'play') return;
     }
   }
   rivals = rivals.filter(r => r.x > -450 && r.x < W + 450 && r.age < 4000);
@@ -317,6 +334,9 @@ function eat(f) {
   xp += f.val; eaten++; chompT = 12; sfx.chomp();
   burst(f.x, f.y, 6);
   floatText(f.x, f.y - 10, '+' + f.val, '#ffe066');
+  checkGrow();
+}
+function checkGrow() {
   if (xp >= need(cur)) {
     if (cur < LAST) {
       cur++; xp = 0; hearts = 3;
@@ -661,7 +681,7 @@ function drawTitle() {
   const lines = [
     'Touch where you want to swim (or use the arrow keys or mouse).',
     'Eat fish, shrimp and squid to grow into the next kind of shark.',
-    'RED name tag = a bigger shark, so swim away! BLUE name tag = friendly.',
+    'RED name tag = bigger shark, swim away! BLUE name tag = smaller shark, tag it for +3!',
     'Watch out for pink jellyfish. They sting!',
     'Spot new sharks to fill your Sharkopedia. Tap the yellow button to open it.',
   ];
