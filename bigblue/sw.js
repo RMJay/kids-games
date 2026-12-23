@@ -1,5 +1,5 @@
 // Keeps the game working offline. Bump the version number when the game changes.
-const CACHE = 'bigblue-v1';
+const CACHE = 'bigblue-v2';
 const FILES = ['./', './index.html', './data.js', './core.js', './art.js', './modes.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   // 'reload' skips the browser's HTTP cache, so a new version gets new files

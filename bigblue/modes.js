@@ -214,6 +214,7 @@ function drawOver() {
 
 // ================= DEEP DIVE =================
 const DIVE_PXM = 2;   // px per metre of depth
+const DARK_M = 200;   // below this, the sea's too dark to see without light or echoes
 function startDive(id) {
   const o = DIVERS.find(d => d.id === id), g = game;
   g.o = o; g.sp = BY[id]; g.p = swimmer(0, 30, o.L, o.speed); g.p.noSpout = g.sp.penguin || g.sp.group === 'seals';
@@ -241,6 +242,10 @@ function updateDive() {
   g.diveMax = Math.max(g.diveMax, depth);
   for (const [m, text] of DIVE_MILESTONES) if (depth >= m && !g.passed.has(m) && m <= o.limit + 50) {
     g.passed.add(m); say(Math.round(m) + ' m: ' + text, true); speak(text);
+  }
+  if (o.sonar && depth > 260 && !g.darkSaid) {
+    g.darkSaid = true; say('Too dark to see! Tap Click! to find squid with echoes.', true);
+    speak('It is too dark to see down here. Tap Click to find squid with echoes, like a real ' + g.sp.name + '!');
   }
   if (p.y < 12 && g.diveMax > 100) {   // back at the surface: how deep was that?
     const d = Math.round(g.diveMax), newRec = record('dive_' + o.id, d);
@@ -270,7 +275,8 @@ function updateDive() {
 function drawDive() {
   const g = game, p = g.p, o = g.o, depth = Math.max(0, p.y / DIVE_PXM);
   drawSea(cam, DIVE_PXM, { floor: 3200 * DIVE_PXM });
-  for (const f of g.prey) drawPrey(f, f.x - cam.x, f.y - cam.y, f.s, f.ph);
+  // whales that hunt by echolocation see nothing in the dark: only their clicks find food
+  for (const f of g.prey) if (!(g.sonar && f.y / DIVE_PXM > DARK_M)) drawPrey(f, f.x - cam.x, f.y - cam.y, f.s, f.ph);
   drawSwimmer(p, g.sp);
   drawDarkness(p.x - cam.x, p.y - cam.y, depth, o.see);
   // in the dark: glowing fish, and food found by the clicks
@@ -281,7 +287,7 @@ function drawDive() {
       ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, f.s * 0.5 + 8, 0, 7); ctx.stroke();
       drawPrey(f, x, y, f.s, f.ph);
       ctx.globalAlpha = 1;
-    } else if (PREY[f.kind].glow && depth > 200) {
+    } else if (PREY[f.kind].glow && depth > DARK_M && !g.sonar) {
       ctx.fillStyle = 'rgba(127,240,255,.75)';
       for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x + (i - 1.5) * f.s * 0.12 * f.dir, y + 3, 2, 0, 7); ctx.fill(); }
     }
@@ -305,7 +311,11 @@ function drawDive() {
   ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.beginPath(); ctx.roundRect(W - 30, gy, 10, gh, 5); ctx.fill();
   ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(W - 25, gy + gh * frac, 8, 0, 7); ctx.fill();
   if (best['dive_' + o.id]) { const rf = Math.min(1, best['dive_' + o.id] / 3200); ctx.fillStyle = '#8ee6b0'; ctx.fillRect(W - 36, gy + gh * rf - 1, 22, 3); }
-  if (g.sonar) button({ x: W - 150, y: H - 92, w: 110, h: 70 }, '\u{1F50A} Click!', sonar, { size: 20, bg: g.t - g.sonarT < 40 ? 'rgba(127,224,255,.4)' : '#7fd8ff' });
+  if (g.sonar) {   // flashes when it's dark and nothing has been clicked for a while
+    const nudge = depth > DARK_M && g.t - g.sonarT > 180 && Math.floor(g.t / 20) % 2;
+    button({ x: W - 150, y: H - 92, w: 110, h: 70 }, '\u{1F50A} Click!', sonar,
+           { size: 20, bg: g.t - g.sonarT < 40 ? 'rgba(127,224,255,.4)' : nudge ? '#ffd166' : '#7fd8ff' });
+  }
 }
 
 // ================= LEAPS & TRICKS =================
