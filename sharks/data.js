@@ -526,3 +526,51 @@ const FACTS = [
   { d: 3, q: "What does the epaulette shark do when its rock pool runs low on oxygen?", a: 'Slows its body down', w: ['Holds its breath', 'Jumps into the sea', 'Grows lungs'],
     why: 'It can turn parts of its body down to save oxygen, and survive for hours.' },
 ];
+
+// ================= SHARK DENTIST =================
+// Each shark's tooth: its shape (drawn in game.js), and what's special about
+// it. upper: a different shape for the top jaw, where it really differs.
+// Shapes in the same group look alike, so they're never offered together.
+const TEETH = {
+  greatWhite: { shape: 'tri', group: 'tri',
+    fact: 'Great white teeth are big triangles with saw-like edges, for slicing through seal blubber.' },
+  tiger: { shape: 'cockscomb', group: 'cockscomb',
+    fact: "Tiger shark teeth are bent sideways with a notch and jagged edges, like a rooster's comb. They can cut through turtle shells!" },
+  mako: { shape: 'dagger', group: 'spike',
+    fact: 'Mako teeth are long, smooth and curved like daggers, perfect for gripping slippery fish like tuna.' },
+  megalodon: { shape: 'mega', group: 'tri', fossil: true,
+    fact: 'Megalodon teeth were as big as your hand, with fine saw edges. People still find them as fossils, even on some beaches!' },
+  horn: { shape: 'molar', group: 'molar',
+    fact: 'Horn sharks have flat teeth at the back of their mouth, like your molars, for crushing sea urchins and crabs.' },
+  frilled: { shape: 'trident', group: 'trident',
+    fact: 'Frilled sharks have about 300 teeth, each with three sharp points like a trident, for snagging squid.' },
+  sixgill: { shape: 'comb', group: 'comb', upper: 'dagger',
+    fact: 'The bottom teeth of a bluntnose sixgill are wide, with a row of points like a comb.' },
+  cookiecutter: { shape: 'cookie', group: 'cookie', upper: 'nail',
+    fact: 'Cookiecutter bottom teeth are joined into one sharp band. When it loses them, it loses the whole band, and seems to swallow it!' },
+  goblin: { shape: 'nail', group: 'spike',
+    fact: 'Goblin sharks have long, thin teeth like nails at the front, for snagging fish and squid in the dark.' },
+  whale: { shape: 'hook', group: 'hook', tiny: true,
+    fact: "Whale sharks have about 3,000 tiny teeth, each only a few millimetres long, and they don't use them to eat!" },
+  basking: { shape: 'hook', group: 'hook', tiny: true,
+    fact: "Basking sharks have hundreds of tiny hooked teeth, but they don't use them. They sieve their food instead." },
+  wobbegong: { shape: 'fang', group: 'spike',
+    fact: 'Wobbegongs have long, fang-like front teeth, to trap fish that swim too close.' },
+  stethacanthus: { shape: 'cladodont', group: 'cladodont', fossil: true,
+    fact: 'Stethacanthus teeth had a tall middle point with smaller points beside it. Scientists call this shape cladodont.' },
+  cretoxyrhina: { shape: 'smoothTri', group: 'tri', fossil: true,
+    fact: "Cretoxyrhina had big triangle teeth with smooth sharp edges, like a kitchen knife. That's why it's called the Ginsu shark!" },
+  greenland: { shape: 'greenland', group: 'greenland', upper: 'nail',
+    fact: 'Greenland shark bottom teeth are square, with points bent sideways. They lock together into a blade, to slice off chunks.' },
+  nurse: { shape: 'crusher', group: 'crusher',
+    fact: 'Nurse sharks have small teeth with lots of little points, packed close together, for crushing crabs and snails.' },
+};
+// said while the clinic is open, and on its door
+const TOOTH_FACTS = [
+  'Sharks grow new teeth all their lives. New ones move forward, like a conveyor belt.',
+  "Shark teeth aren't set into the jaw like yours. They're held in the gums, so they come out easily.",
+  'Some sharks lose a tooth every week or two, and a new one takes its place.',
+  'Shark teeth have fluoride in them, the same stuff that is in toothpaste.',
+  'Fossil shark teeth are some of the most common fossils. You can find them on some beaches!',
+  'The shape of a tooth tells you what a shark eats: pointy for grabbing, saw-edged for slicing, flat for crushing.',
+];

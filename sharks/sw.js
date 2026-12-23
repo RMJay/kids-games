@@ -1,6 +1,6 @@
 // Keeps the game working offline. Bump the version number when the game changes.
-const CACHE = 'sharks-v3';
-const FILES = ['./', './index.html', './data.js', './game.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'sharks-v4';
+const FILES = ['./', './index.html', './data.js', './game.js', './dentist.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   // 'reload' skips the browser's HTTP cache, so a new version gets new files
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
