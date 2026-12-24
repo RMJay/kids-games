@@ -17,7 +17,7 @@ HABITATS.forEach((h, i) => {
 const LAST_HAB = HABITATS.length - 1;
 const lenOf = sp => 40 + sp.rung * (160 / Math.max(1, sp.home.ladder.length - 1));
 // food to grow out of a shark: more for each, in a place with few sharks, so every place lasts a while
-const need = sp => Math.floor((5 + sp.rung / 2) * Math.max(1, 7 / sp.home.ladder.length));
+const need = sp => Math.floor((5 + sp.rung / 2) * Math.max(1, 7 / sp.home.ladder.length) * DIFFS[diff].need);
 
 // ================= SAVED PROGRESS =================
 const store = {
@@ -29,9 +29,14 @@ const OLD_ORDER = ['lantern', 'epaulette', 'horn', 'zebra', 'blacktipReef', 'whi
   'thresher', 'bull', 'mako', 'hammer', 'tiger', 'greatWhite', 'whale'];
 let seen = new Set((store.get('sharkSeen2', null) ||
   store.get('sharkSeen', []).map(i => OLD_ORDER[i])).filter(id => BY[id]));
-let unlocked = store.get('sharkUnlocked', 1);      // how many places are open
 let done = new Set(store.get('sharkDone', []));     // places finished
-let quizBest = store.get('sharkQuizBest', [0, 0, 0]);
+// how many difficulties of each place are finished, 0 to 3 (finishing it at all counts as Pup)
+let stars = store.get('sharkStars', {});
+done.forEach(id => { stars[id] = Math.max(stars[id] || 0, 1); });
+// Before Sandy Shores and the Icy North, places were opened by counting them in this order.
+const legacyOpen = new Set(['reef', 'kelp', 'open', 'deep', 'ancient'].slice(0, store.get('sharkUnlocked', 1)));
+const isOpen = h => h.i === 0 || done.has(h.id) || done.has(HABITATS[h.i - 1].id) || legacyOpen.has(h.id);
+let quizBest = store.get('sharkQuizBest', [0, 0, 0, 0]);
 let asked = new Set(store.get('sharkAsked', []));   // quiz facts asked lately
 let readAloud = store.get('sharkReadAloud', true);
 let muted = store.get('sharkMuted', false);
@@ -179,35 +184,53 @@ function sizeWords(m) {
 }
 
 // ================= STATE =================
-// menu, levels, play, evolve, over, complete, free, book, detail, quizMenu, quiz, quizEnd,
+// menu, levels, diffPick, play, evolve, over, complete, free, book, detail, quizMenu, quiz, quizEnd,
 // dentMenu, dent, dentEnd, teeth (Shark Dentist, in dentist.js)
 let state = 'menu', stateT = 0, t = 0;
 function setState(s) { state = s; stateT = t; }
 const settled = () => t - stateT > 30;   // so a tap meant for the last screen doesn't skip this one
 
+// Each place can be played three ways. Finishing one opens the next, for that place.
+const DIFFS = [
+  { name: 'Pup', need: 1, speed: 1, chase: 230, catchUp: 0.75, rivals: 0, jellies: 0, hooks: 0,
+    about: 'Gentle. Just right to start.' },
+  { name: 'Hunter', need: 1.3, speed: 1.2, chase: 280, catchUp: 0.82, rivals: 1, jellies: 1, hooks: 1,
+    about: 'Faster sharks, more jellyfish, and fishing hooks to dodge.' },
+  { name: 'Shark Expert', need: 1.6, speed: 1.35, chase: 330, catchUp: 0.88, rivals: 1, jellies: 2, hooks: 2,
+    about: 'The hungriest sharks and the most hooks. Only for experts!' },
+];
+let diff = 0, pickHab = null;
+const starText = n => '\u2605'.repeat(n);
+
 let hab = HABITATS[0], me = SPECIES[0];
 let xp = 0, hearts = 3, eaten = 0, invuln = 0, chompT = 0, topDone = false;
 let player = { x: W / 2, y: H / 2, vx: 0, vy: 0, ang: 0, wag: 0 };
-let food = [], rivals = [], jellies = [], particles = [], parade = [];
+let food = [], rivals = [], jellies = [], hooks = [], particles = [], parade = [];
 let msg = '', msgT = 0, rivalTimer = 0, bubble = null;
 const say = s => { msg = s; msgT = 220; };
 
 function resetWater() {
-  xp = 0; hearts = 3; invuln = 90; rivals = []; jellies = []; food = []; particles = []; bubble = null;
+  xp = 0; hearts = 3; invuln = 90; rivals = []; jellies = []; hooks = []; food = []; particles = []; bubble = null;
   player = { x: W / 2, y: H / 2 + 30, vx: 0, vy: 0, ang: 0, wag: 0 };
   for (let i = 0; i < 10; i++) spawnFood();
   rivalTimer = 150;
 }
-function startLevel(h) {
-  hab = h; me = h.ladder[0]; eaten = 0; topDone = false;
+function startLevel(h, d = 0) {
+  hab = h; diff = d; me = h.ladder[0]; eaten = 0; topDone = false;
   spot(me); resetWater(); setState('play');
-  say(h.name + ': eat ' + h.foodWords + ' to grow!');
+  say(h.name + (d ? ' (' + DIFFS[d].name + ')' : '') + ': eat ' + h.foodWords + ' to grow!');
+}
+// tapping a place: straight in the first time, then a choice of how hard
+function chooseLevel(h) {
+  sfx.click();
+  if (!stars[h.id]) startLevel(h, 0);
+  else { pickHab = h; setState('diffPick'); }
 }
 function startFree(sp) {
   hab = sp.home; me = sp; resetWater(); setState('free');
   say('Tap a shark to find out about it!');
 }
-function keepSwimming() { hearts = 3; invuln = 150; rivals = []; jellies = []; setState('play'); say('Back in the water! Keep growing!'); }
+function keepSwimming() { hearts = 3; invuln = 150; rivals = []; jellies = []; hooks = []; setState('play'); say('Back in the water! Keep growing!'); }
 
 function onAction() {
   if (state === 'menu') { sfx.click(); setState('levels'); }
@@ -219,7 +242,7 @@ function goBack() {
   hush();
   if (state === 'detail') setState('book');
   else if (state === 'book') setState(book.from);
-  else if (state === 'play' || state === 'over' || state === 'complete') setState('levels');
+  else if (state === 'play' || state === 'over' || state === 'complete' || state === 'diffPick') setState('levels');
   else if (state === 'evolve') onAction();
   else if (state === 'free') openBook('pick', 'menu');
   else if (state === 'quiz' || state === 'quizEnd') setState('quizMenu');
@@ -255,7 +278,7 @@ function spawnRival() {
   if (!sp) return;
   const dir = Math.random() < 0.5 ? 1 : -1, RL = lenOf(sp);
   const base = dir > 0 ? rand(-0.2, 0.2) : Math.PI + rand(-0.2, 0.2);
-  const speed = !grow ? rand(0.7, 1.2) : sp.rung < me.rung ? rand(0.6, 0.9) : sp.fast ? 2.2 : rand(1.1, 1.7);
+  const speed = !grow ? rand(0.7, 1.2) : sp.rung < me.rung ? rand(0.6, 0.9) : (sp.fast ? 2.2 : rand(1.1, 1.7)) * DIFFS[diff].speed;
   rivals.push({ sp, dir, x: dir > 0 ? -RL : W + RL, y: rand(110, H - 60), ang: base, baseAng: base,
                 speed, wag: 0, age: 0, onScreen: false });
 }
@@ -263,6 +286,11 @@ function spawnJelly() {
   const p = farPoint(220);
   jellies.push({ x: p.x, y: p.y, r: rand(15, 22), vx: rand(-0.4, 0.4), vy: rand(-0.4, 0.4), p: rand(0, 6) });
 }
+// a fishing line hanging down from a boat, with a hook on the end
+function spawnHook() {
+  hooks.push({ x: rand(140, W - 140), len: rand(170, H - 190), vx: (Math.random() < 0.5 ? -1 : 1) * rand(0.2, 0.45), p: rand(0, 6) });
+}
+const hookY = k => 52 + k.len + Math.sin(k.p) * 22;
 function burst(x, y, n, color = 'rgba(255,255,255,.8)') {
   for (let i = 0; i < n; i++) {
     const a = rand(0, Math.PI * 2), s = rand(0.5, 2.5);
@@ -330,8 +358,9 @@ function update() {
 
   // ---- other sharks ----
   rivalTimer--;
-  const maxR = grow ? Math.min(4, 2 + Math.floor(me.rung / 3)) : 3;
-  if (rivalTimer <= 0 && rivals.length < maxR) { spawnRival(); rivalTimer = rand(200, 380); }
+  const Df = DIFFS[diff];
+  const maxR = grow ? Math.min(4, 2 + Math.floor(me.rung / 3)) + Df.rivals : 3;
+  if (rivalTimer <= 0 && rivals.length < maxR) { spawnRival(); rivalTimer = rand(200, 380) / (grow ? Df.speed : 1); }
   for (const r of rivals) {
     r.age++;
     const RL = lenOf(r.sp);
@@ -340,9 +369,9 @@ function update() {
     if (r.y > H - 50) r.baseAng = r.dir > 0 ? -0.35 : Math.PI + 0.35;
     let target = r.baseAng, chasing = false;
     const d = Math.hypot(player.x - r.x, player.y - r.y);
-    if (r.danger && invuln <= 0 && d < 230) { target = Math.atan2(player.y - r.y, player.x - r.x); chasing = true; }
+    if (r.danger && invuln <= 0 && d < Df.chase) { target = Math.atan2(player.y - r.y, player.x - r.x); chasing = true; }
     r.ang += Math.max(-0.025, Math.min(0.025, angDiff(r.ang, target)));
-    const s = chasing ? Math.min(r.speed * 1.4, me.speed * 0.75) : r.speed;
+    const s = chasing ? Math.min(r.speed * 1.4, me.speed * Df.catchUp) : r.speed;
     r.x += Math.cos(r.ang) * s; r.y += Math.sin(r.ang) * s;
     r.wag += 0.08 + s * 0.06;
     if (!r.onScreen && r.x > 20 && r.x < W - 20) {
@@ -374,8 +403,8 @@ function update() {
   rivals = rivals.filter(r => r.x > -450 && r.x < W + 450 && r.age < 4000);
 
   // ---- jellyfish (only when growing: free swim is safe) ----
-  if (!grow) { jellies = []; return; }
-  const maxJ = Math.min(4, 1 + Math.floor(me.rung / 2));
+  if (!grow) { jellies = []; hooks = []; return; }
+  const maxJ = Math.min(4, 1 + Math.floor(me.rung / 2)) + Df.jellies;
   while (jellies.length < maxJ) spawnJelly();
   for (const j of jellies) {
     j.p += 0.05;
@@ -385,6 +414,17 @@ function update() {
     j.x = Math.max(30, Math.min(W - 30, j.x)); j.y = Math.max(90, Math.min(H - 30, j.y));
     if (invuln <= 0 && Math.hypot(player.x - j.x, player.y - j.y) < j.r + L * 0.15) {
       hurt(cap(aOrAn(hab.jelly.name)) + ' stung you!', j.x, j.y);
+      if (state !== 'play') return;
+    }
+  }
+
+  // ---- fishing hooks (Hunter and Shark Expert; there were no boats in the ancient seas) ----
+  while (hab.id !== 'ancient' && hooks.length < Df.hooks) spawnHook();
+  for (const k of hooks) {
+    k.p += 0.015; k.x += k.vx;
+    if (k.x < 90 || k.x > W - 90) k.vx *= -1;
+    if (invuln <= 0 && Math.hypot(player.x - k.x, player.y - hookY(k)) < 16 + L * 0.13) {
+      hurt('A fishing hook! Lots of sharks get caught on these.', k.x, hookY(k));
       if (state !== 'play') return;
     }
   }
@@ -409,18 +449,18 @@ function checkGrow() {
     topDone = true; finishLevel();
   } else xp = need(me);
 }
-let newlyUnlocked = null;
+let newlyUnlocked = null, newDiff = null;
 function finishLevel() {
+  const next = HABITATS[hab.i + 1], was = stars[hab.id] || 0;
+  newlyUnlocked = next && !isOpen(next) ? next : null;
+  newDiff = diff < 2 && was < diff + 2 ? DIFFS[diff + 1] : null;
   done.add(hab.id); store.set('sharkDone', [...done]);
-  newlyUnlocked = null;
-  if (hab.i < LAST_HAB && unlocked < hab.i + 2) {
-    unlocked = hab.i + 2; store.set('sharkUnlocked', unlocked);
-    newlyUnlocked = HABITATS[hab.i + 1];
-  }
+  stars[hab.id] = Math.max(was, diff + 1); store.set('sharkStars', stars);
   setState('complete'); sfx.win();
   burst(player.x, player.y, 40, 'rgba(255,230,120,.9)');
   speak('Amazing! You are the top shark of the ' + hab.name + '!' +
-        (newlyUnlocked ? ' You unlocked a new place: the ' + newlyUnlocked.name + '!' : ''));
+        (newlyUnlocked ? ' You unlocked a new place: the ' + newlyUnlocked.name + '!' : '') +
+        (newDiff ? ' And you can now play it as a ' + newDiff.name + '!' : ''));
 }
 function hurt(text, fx, fy) {
   hearts--; invuln = 120; sfx.hurt();
@@ -460,11 +500,15 @@ const QUIZ_LEVELS = [
   { name: 'Hunter', stars: 2, about: 'For sharks who know a lot', plan: [['pic', 3], ['size', 1], ['where', 2], ['fact', 4]] },
   { name: 'Shark Expert', stars: 3, about: 'Only for real shark experts!', plan: [['pic', 3], ['size', 1], ['where', 1], ['fact', 5]] },
 ];
+// Shark Streak: questions keep coming, getting harder, until you miss 3
+const STREAK = 3;
+const streakLevel = i => i < 6 ? 0 : i < 14 ? 1 : 2;
 let quiz = { picked: -1 };
 const WHEN = { before: 'Before the dinosaurs', with: 'With the dinosaurs', after: 'After the dinosaurs' };
 
 function makePic(lv, used) {
   const sil = lv === 2 && Math.random() < 0.5;
+  if (used.size > SPECIES.length - 8) used.clear();
   const pool = SPECIES.filter(s => !used.has(s.id) && (!sil || s.shape));
   const sp = pick(pool); used.add(sp.id);
   const n = lv === 0 ? 3 : 4;
@@ -499,6 +543,7 @@ function makeWhere(lv, used) {
                correct: ks.indexOf(sp.when), why: sp.where + '.' };
     }
   }
+  if (used.size > SPECIES.length - 8) used.clear();
   const sp = pick(SPECIES.filter(s => s.hab !== 'ancient' && !used.has(s.id)));
   used.add(sp.id);
   const live = HABITATS.filter(h => h.id !== 'ancient');
@@ -523,7 +568,22 @@ function makeFacts(lv, n) {
     return { text: f.q, answers: opts.map(a => ({ label: a })), correct: opts.indexOf(f.a), why: f.why };
   });
 }
+// one question for the streak, of a kind picked the way that level's quiz mixes them
+function streakQ() {
+  const lv = streakLevel(quiz.qs.length), plan = QUIZ_LEVELS[lv].plan;
+  let r = Math.random() * plan.reduce((a, p) => a + p[1], 0), kind = plan[0][0];
+  for (const [k, n] of plan) { r -= n; if (r < 0) { kind = k; break; } }
+  const q = kind === 'fact' ? makeFacts(lv, 1)[0] : kind === 'pic' ? makePic(lv, quiz.used)
+          : kind === 'size' ? makeSize(lv, quiz.used) : makeWhere(lv, quiz.used);
+  quiz.qs.push(q || makeFacts(lv, 1)[0]);
+}
+function startStreak() {
+  quiz = { lv: 3, streak: true, lives: STREAK, used: new Set(), qs: [], i: 0, score: 0, picked: -1 };
+  streakQ();
+  sfx.click(); setState('quiz'); askAloud();
+}
 function startQuiz(lv) {
+  if (lv === 3) return startStreak();
   const used = new Set(), qs = [];
   for (const [kind, n] of QUIZ_LEVELS[lv].plan) {
     if (kind === 'fact') { qs.push(...makeFacts(lv, n)); continue; }
@@ -545,7 +605,7 @@ function answer(k) {
   if (quiz.picked >= 0 || k >= q.answers.length) return;
   quiz.picked = k; stateT = t;
   const ok = k === q.correct;
-  if (ok) { quiz.score++; sfx.right(); } else sfx.wrong();
+  if (ok) { quiz.score++; sfx.right(); } else { sfx.wrong(); if (quiz.streak) quiz.lives--; }
   q.feedback = ok ? pick(['Yes!', 'Correct!', 'Great job!', 'You got it!', 'Fin-tastic!']) : 'Not quite! The answer is: ' + q.answers[q.correct].label;
   if (q.about) spot(q.about);
   speak(q.feedback + ' ' + q.why);
@@ -553,17 +613,20 @@ function answer(k) {
 function nextQ() {
   sfx.click();
   quiz.i++; quiz.picked = -1; stateT = t;
+  if (quiz.streak && quiz.lives > 0) streakQ();
   if (quiz.i < quiz.qs.length) { askAloud(); return; }
   const best = quizBest[quiz.lv] || 0;
   quiz.newBest = quiz.score > best;
   if (quiz.newBest) { quizBest[quiz.lv] = quiz.score; store.set('sharkQuizBest', quizBest); }
   setState('quizEnd');
-  if (quiz.score >= 7) sfx.win();
-  speak('You got ' + quiz.score + ' out of ' + quiz.qs.length + '! ' + quizCheer());
+  if (quizStars(quiz.score) >= 2) sfx.win();
+  speak((quiz.streak ? 'You got ' + quiz.score + ' right! ' : 'You got ' + quiz.score + ' out of ' + quiz.qs.length + '! ') + quizCheer());
 }
-const quizStars = s => s >= 10 ? 3 : s >= 7 ? 2 : s >= 4 ? 1 : 0;
+const quizStars = s => quiz.streak ? (s >= 25 ? 3 : s >= 15 ? 2 : s >= 6 ? 1 : 0) : s >= 10 ? 3 : s >= 7 ? 2 : s >= 4 ? 1 : 0;
 function quizCheer() {
   const s = quiz.score;
+  if (quiz.streak) return s >= 25 ? 'Incredible! You are a shark genius!' : s >= 15 ? 'Wow, that was a long streak!'
+    : s >= 6 ? 'Great streak! The questions get harder the longer you go.' : 'Good try! Can you beat it next time?';
   if (s >= 10) return 'Perfect! You are a true ' + QUIZ_LEVELS[quiz.lv].name + '!';
   if (s >= 7) return 'Brilliant shark knowledge!';
   if (s >= 4) return 'Good swimming! Try again to get more stars.';
@@ -578,7 +641,7 @@ function openBook(mode, from) {
   if (state === 'play' || state === 'free') book.tab = hab.i;
   setState('book');
 }
-const tabOpen = i => i < LAST_HAB || unlocked > LAST_HAB;
+const tabOpen = i => i < LAST_HAB || isOpen(HABITATS[LAST_HAB]);
 
 // ================= DRAWING: SHARKS =================
 function tailLen(sp) { return sp.tail === 'thresher' ? 0.62 : sp.tail === 'long' ? 0.36 : 0.24; }
@@ -759,19 +822,32 @@ function drawShark(sp, x, y, L, ang, wag, sil = false, shadow = 0.18) {
   } else if (!sil) {
     ctx.fillStyle = shade(sp.body, -0.3);
     ctx.beginPath(); ctx.ellipse(0, 0, 0.09 * L, 0.02 * L, 0, 0, 7); ctx.fill();
-    if (sp.tips) { ctx.fillStyle = sp.tips; ctx.beginPath(); ctx.ellipse(-0.07 * L, 0, 0.025 * L, 0.012 * L, 0, 0, 7); ctx.fill(); }
+    if (sp.tips || sp.finPatch) { ctx.fillStyle = sp.tips || '#eef2f4'; ctx.beginPath(); ctx.ellipse(-0.07 * L, 0, 0.025 * L, 0.012 * L, 0, 0, 7); ctx.fill(); }
     if (sp.spines) { ctx.fillStyle = '#e8e2cc'; ctx.beginPath(); ctx.moveTo(0.1 * L, 0); ctx.lineTo(0.06 * L, -0.012 * L); ctx.lineTo(0.06 * L, 0.012 * L); ctx.fill(); }
   }
 
   // Helicoprion's spiral of teeth, in the middle of its bottom jaw
   if (sp.whorl) drawWhorl(0.43 * L, 0, 0.1 * L, sil ? dark : '#ece3cc', sil ? dark : shade(sp.body, -0.4));
 
-  // hammerhead
+  // the sand tiger's ragged teeth poke out of the sides of its mouth
+  if (sp.grin && !sil) {
+    ctx.fillStyle = '#f4f0e2';
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const tx = (0.475 - k * 0.022) * L, ty = s * w * (0.42 + k * 0.13);
+      ctx.beginPath(); ctx.moveTo(tx - 0.007 * L, ty); ctx.lineTo(tx + 0.007 * L, ty); ctx.lineTo(tx + 0.004 * L, ty + s * 0.024 * L); ctx.fill();
+    }
+  }
+
+  // hammerhead, and the bonnethead's little round shovel
   let eyeX = 0.39 * L, eyeY = w * (b > 0.9 ? 0.85 : 0.62);
   if (sp.head === 'hammer') {
     ctx.fillStyle = sil ? dark : sp.body;
     ctx.beginPath(); ctx.roundRect(0.4 * L, -0.21 * L, 0.085 * L, 0.42 * L, 0.035 * L); ctx.fill();
     eyeX = 0.44 * L; eyeY = 0.195 * L;
+  } else if (sp.head === 'bonnet') {
+    ctx.fillStyle = sil ? dark : sp.body;
+    ctx.beginPath(); ctx.ellipse(0.43 * L, 0, 0.075 * L, 0.12 * L, 0, -Math.PI / 2, Math.PI / 2); ctx.lineTo(0.38 * L, 0.1 * L); ctx.lineTo(0.38 * L, -0.1 * L); ctx.fill();
+    eyeX = 0.455 * L; eyeY = 0.1 * L;
   }
   if (!sil) {
     if (sp.barbels) {
@@ -917,6 +993,16 @@ function drawJelly(j) {
   ctx.restore();
 }
 
+function drawHook(k) {
+  const y = hookY(k);
+  ctx.strokeStyle = 'rgba(235,240,245,.7)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(k.x, 0); ctx.lineTo(k.x, y - 10); ctx.stroke();
+  ctx.strokeStyle = '#c9d2da'; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(k.x, y - 12); ctx.lineTo(k.x, y + 4); ctx.arc(k.x - 8, y + 4, 8, 0, Math.PI * 0.95); ctx.stroke();
+  ctx.fillStyle = '#c9d2da'; ctx.beginPath(); ctx.moveTo(k.x - 16, y + 5); ctx.lineTo(k.x - 13, y - 4); ctx.lineTo(k.x - 11, y + 4); ctx.fill();
+  ctx.fillStyle = 'rgba(220,40,40,.9)'; ctx.beginPath(); ctx.arc(k.x, y - 16, 4, 0, 7); ctx.fill();   // a red bead, so it's easy to see
+}
+
 function nameTag(text, x, y, color) {
   ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
   const w = ctx.measureText(text).width + 14;
@@ -932,10 +1018,19 @@ const DECOR = {};
 function decorFor(h) {
   if (DECOR[h.id]) return DECOR[h.id];
   const R = rng(h.i * 101 + 5), r = (a, b) => a + R() * (b - a);
-  const d = { sand: [], rocks: [], corals: [], kelp: [], urchins: [], snow: [], shells: [], lilies: [] };
+  const d = { sand: [], rocks: [], corals: [], kelp: [], urchins: [], snow: [], shells: [], lilies: [], grass: [], starfish: [], ice: [] };
   const n = (k, f) => Array.from({ length: k }, f);
-  if (h.id !== 'open' && h.id !== 'deep') d.sand = n(9, () => ({ x: r(0, W), y: r(60, H), rx: r(60, 170), ry: r(30, 80) }));
-  if (h.id !== 'open') d.rocks = n(h.id === 'kelp' ? 12 : 9, () => ({ x: r(0, W), y: r(80, H), r: r(8, h.id === 'kelp' ? 26 : 20) }));
+  if (!['open', 'deep', 'cold'].includes(h.id)) d.sand = n(h.id === 'sandy' ? 16 : 9, () => ({ x: r(0, W), y: r(60, H), rx: r(60, 170), ry: r(30, 80) }));
+  if (h.id !== 'open') d.rocks = n(h.id === 'kelp' ? 12 : h.id === 'sandy' ? 4 : 9, () => ({ x: r(0, W), y: r(80, H), r: r(8, h.id === 'kelp' || h.id === 'cold' ? 26 : 20) }));
+  if (h.id === 'sandy') {
+    d.grass = n(18, (_, i) => ({ x: i < 9 ? r(0, 170) : r(W - 170, W), y: r(90, H), p: r(0, 6), h: r(14, 26) }));
+    d.starfish = n(6, () => ({ x: r(40, W - 40), y: r(100, H - 20), r: r(7, 11), a: r(0, 6), hue: r(10, 40) }));
+  }
+  if (h.id === 'cold') {
+    d.ice = n(7, (_, i) => { const left = i % 2 === 0, R2 = rng(i * 17 + 3);
+      return { x: left ? r(-30, 50) : r(W - 50, W + 30), y: r(70, H), r: r(40, 75), pts: Array.from({ length: 9 }, () => 0.7 + R2() * 0.35) }; });
+    d.snow = n(45, () => ({ x: r(0, W), y: r(0, H), s: r(0.15, 0.45), p: r(0, 6), r: r(1, 2.4) }));
+  }
   if (h.id === 'reef') d.corals = n(16, (_, i) => ({ x: i < 8 ? r(0, 150) : r(W - 150, W), y: r(H - 170, H + 10), r: r(12, 28),
                                                      hue: [350, 18, 285, 320, 45, 170][i % 6], seed: i }));
   if (h.id === 'kelp') {
@@ -957,10 +1052,28 @@ function drawOcean(h) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, h.top); g.addColorStop(1, h.bottom);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = h.id === 'ancient' ? 'rgba(230,210,160,.16)' : 'rgba(240,220,170,.14)';
+  ctx.fillStyle = h.id === 'ancient' ? 'rgba(230,210,160,.16)' : h.id === 'sandy' ? 'rgba(255,240,190,.2)' : 'rgba(240,220,170,.14)';
   for (const s of d.sand) { ctx.beginPath(); ctx.ellipse(s.x, s.y, s.rx, s.ry, 0, 0, 7); ctx.fill(); }
-  ctx.fillStyle = h.id === 'deep' ? 'rgba(40,50,60,.6)' : 'rgba(25,60,85,.7)';
+  ctx.fillStyle = h.id === 'deep' ? 'rgba(40,50,60,.6)' : h.id === 'cold' ? 'rgba(70,90,108,.7)' : 'rgba(25,60,85,.7)';
   for (const r of d.rocks) { ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.75, 0, 0, 7); ctx.fill(); }
+  for (const g of d.grass) { // seagrass, swaying
+    ctx.strokeStyle = 'rgba(60,150,80,.6)'; ctx.lineWidth = 3;
+    for (let k = -2; k <= 2; k++) {
+      const sway = Math.sin(t * 0.03 + g.p + k) * 4;
+      ctx.beginPath(); ctx.moveTo(g.x + k * 3, g.y); ctx.quadraticCurveTo(g.x + k * 5 + sway, g.y - g.h * 0.6, g.x + k * 7 + sway * 1.6, g.y - g.h); ctx.stroke();
+    }
+  }
+  for (const f of d.starfish) {
+    ctx.fillStyle = `hsla(${f.hue},85%,58%,.85)`; ctx.beginPath();
+    for (let k = 0; k < 10; k++) { const a = f.a + k * Math.PI / 5, rr = k % 2 ? f.r * 0.4 : f.r; ctx.lineTo(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr); }
+    ctx.fill();
+  }
+  for (const c of d.ice) { // icebergs round the edges
+    ctx.beginPath();
+    c.pts.forEach((k, i) => { const a = i / c.pts.length * Math.PI * 2; ctx.lineTo(c.x + Math.cos(a) * c.r * k, c.y + Math.sin(a) * c.r * k * 0.8); });
+    ctx.fillStyle = 'rgba(225,242,252,.9)'; ctx.fill();
+    ctx.fillStyle = 'rgba(160,205,230,.6)'; ctx.beginPath(); ctx.ellipse(c.x + c.r * 0.15, c.y + c.r * 0.12, c.r * 0.45, c.r * 0.3, 0.4, 0, 7); ctx.fill();
+  }
   for (const c of d.corals) {
     const R = rng(c.seed * 31 + 7);
     for (let k = 0; k < 6; k++) {
@@ -1005,7 +1118,7 @@ function drawOcean(h) {
       ctx.beginPath(); ctx.ellipse(px - sa * s * 12, py + ca * s * 12, 13, 5, k.a + s * 0.6, 0, 7); ctx.fill();
     }
   }
-  if (h.id === 'open') { // sunbeams
+  if (h.id === 'open' || h.id === 'sandy') { // sunbeams
     ctx.fillStyle = 'rgba(255,255,255,.045)';
     for (let i = 0; i < 6; i++) {
       const x = ((i * 230 + t * 0.15) % (W + 400)) - 200;
@@ -1013,7 +1126,7 @@ function drawOcean(h) {
     }
   }
   for (const s of d.snow) { // marine snow drifting down
-    ctx.fillStyle = h.id === 'deep' ? 'rgba(220,235,255,.35)' : 'rgba(255,255,255,.25)';
+    ctx.fillStyle = h.id === 'deep' ? 'rgba(220,235,255,.35)' : h.id === 'cold' ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.25)';
     const y = (s.y + t * s.s) % H, x = s.x + Math.sin(t * 0.01 + s.p) * 8;
     ctx.beginPath(); ctx.arc(x, y, s.r, 0, 7); ctx.fill();
   }
@@ -1039,6 +1152,7 @@ function drawDark() {
     ctx.beginPath(); ctx.arc(f.x, f.y, 3, 0, 7); ctx.fill();
   }
   for (const j of jellies) { ctx.fillStyle = 'rgba(255,90,100,.35)'; ctx.beginPath(); ctx.arc(j.x, j.y, j.r * 0.8, 0, 7); ctx.fill(); }
+  for (const k of hooks) { ctx.fillStyle = `rgba(230,240,250,${0.45 + 0.3 * Math.sin(t * 0.15)})`; ctx.beginPath(); ctx.arc(k.x - 4, hookY(k), 6, 0, 7); ctx.fill(); }
   for (const r of rivals) {
     const L = lenOf(r.sp), ex = r.x + Math.cos(r.ang) * L * 0.39, ey = r.y + Math.sin(r.ang) * L * 0.39;
     ctx.fillStyle = r.sp.eye ? 'rgba(125,255,138,.8)' : r.sp.glow ? 'rgba(127,247,255,.7)' : 'rgba(255,255,255,.35)';
@@ -1090,8 +1204,8 @@ function heart(x, y, full) {
   ctx.bezierCurveTo(x - 13, y - 3, x - 7, y - 13, x, y - 5);
   ctx.bezierCurveTo(x + 7, y - 13, x + 13, y - 3, x, y + 7); ctx.fill();
 }
-function star(x, y, r, full) {
-  ctx.fillStyle = full ? '#ffd166' : 'rgba(255,255,255,.18)';
+function star(x, y, r, full, empty = 'rgba(255,255,255,.18)') {
+  ctx.fillStyle = full ? '#ffd166' : empty;
   ctx.beginPath();
   for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.fill();
@@ -1117,7 +1231,7 @@ function drawHUD() {
   if (grow) {
     const bx = 290, bw = 190;
     ctx.fillStyle = '#bfe4ff';
-    fitText(me.rung < hab.ladder.length - 1 ? 'Next: ' + hab.ladder[me.rung + 1].name : 'Top shark of the ' + hab.name + '!', bx, 24, bw, 11, 'normal');
+    fitText(DIFFS[diff].name + ' ' + starText(diff + 1) + '  ' + (me.rung < hab.ladder.length - 1 ? 'Next: ' + hab.ladder[me.rung + 1].name : 'Top shark of the ' + hab.name + '!'), bx, 24, bw, 11, 'normal');
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.roundRect(bx, 30, bw, 12, 6); ctx.fill();
     ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(bx, 30, Math.max(6, bw * Math.min(1, xp / need(me))), 12, 6); ctx.fill();
     for (let i = 0; i < 3; i++) heart(508 + i * 28, 30, i < hearts);
@@ -1153,6 +1267,7 @@ function drawWater() {
   drawOcean(hab);
   for (const f of food) drawFood(f);
   for (const j of jellies) drawJelly(j);
+  for (const k of hooks) drawHook(k);
   for (const r of rivals) drawShark(r.sp, r.x, r.y, lenOf(r.sp), r.ang, r.wag, false, hab.shadow);
   if (!(state === 'play' && invuln > 0 && Math.floor(invuln / 6) % 2)) {
     drawShark(me, player.x, player.y, lenOf(me) * (1 + chompT * 0.012), player.ang, player.wag, false, hab.shadow);
@@ -1194,14 +1309,18 @@ function drawMenu() {
          { ...smallBtn, size: 13 });
 }
 
-function levelRect(i) { return { x: 26 + i * 184, y: 120, w: 172, h: 330 }; }
+// two rows: 4 places on top, the rest below
+function levelRect(i) {
+  const w = 206, h = 192, gap = 14, row = i < 4 ? 0 : 1, inRow = row ? HABITATS.length - 4 : 4, col = row ? i - 4 : i;
+  return { x: W / 2 - (inRow * w + (inRow - 1) * gap) / 2 + col * (w + gap), y: 96 + row * (h + gap), w, h };
+}
 function drawLevels() {
   drawOcean(HABITATS[0]); dim(0.7);
   backButton();
-  title('Where do you want to swim?', 72);
+  title('Where do you want to swim?', 62);
   HABITATS.forEach((h, i) => {
-    const r = levelRect(i), open = i < unlocked, found = h.ladder.filter(s => seen.has(s.id)).length;
-    const fn = open ? () => { sfx.click(); startLevel(h); } : () => sfx.wrong();
+    const r = levelRect(i), open = isOpen(h), found = h.ladder.filter(s => seen.has(s.id)).length, st = stars[h.id] || 0;
+    const fn = open ? () => chooseLevel(h) : () => sfx.wrong();
     ctx.save();
     ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.clip();
     const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
@@ -1209,25 +1328,48 @@ function drawLevels() {
     ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
     if (open) {
       const top = h.ladder[h.ladder.length - 1];
-      drawSharkFit(top, r.x + r.w / 2, r.y + 150, r.w - 24, 90, t * 0.1, !seen.has(top.id));
+      drawSharkFit(top, r.x + r.w / 2, r.y + 78, r.w - 40, 66, t * 0.1, !seen.has(top.id));
     } else { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(r.x, r.y, r.w, r.h); }
     ctx.restore();
     if (inRect(mouse, r) && open) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.stroke(); }
-    ctx.textAlign = 'center'; ctx.font = '40px system-ui';
-    ctx.fillText(open ? h.emoji : '\u{1F512}', r.x + r.w / 2, r.y + 60);
-    ctx.fillStyle = '#fff'; fitText(open || i < LAST_HAB ? h.name : 'Secret!', r.x + r.w / 2, r.y + 220, r.w - 16, 20);
-    ctx.font = '14px system-ui'; ctx.fillStyle = '#d6efff';
+    ctx.textAlign = 'center';
+    if (open) { ctx.font = '26px system-ui'; ctx.textAlign = 'left'; ctx.fillText(h.emoji, r.x + 10, r.y + 34); ctx.textAlign = 'center'; }
+    else { ctx.font = '40px system-ui'; ctx.fillText('\u{1F512}', r.x + r.w / 2, r.y + 70); }
+    ctx.fillStyle = '#fff'; fitText(open || i < LAST_HAB ? h.name : 'Secret!', r.x + r.w / 2, r.y + 138, r.w - 16, 20);
     if (open) {
-      wrapText(h.blurb, r.x + r.w / 2, r.y + 246, r.w - 20, 18);
-      ctx.font = 'bold 14px system-ui'; ctx.fillStyle = '#ffd166';
-      ctx.fillText('Sharks found: ' + found + '/' + h.ladder.length, r.x + r.w / 2, r.y + 296);
-      if (done.has(h.id)) { ctx.fillStyle = '#8ee6b0'; ctx.fillText('✔ Finished!', r.x + r.w / 2, r.y + 316); }
-    } else wrapText('Finish the ' + HABITATS[i - 1].name + ' to open this place.', r.x + r.w / 2, r.y + 250, r.w - 20, 18);
+      for (let k = 0; k < 3; k++) star(r.x + r.w / 2 - 26 + k * 26, r.y + 158, 10, k < st);
+      ctx.font = 'bold 13px system-ui'; ctx.fillStyle = '#ffd166';
+      ctx.fillText('Sharks found: ' + found + '/' + h.ladder.length, r.x + r.w / 2, r.y + 184);
+    } else {
+      ctx.font = '14px system-ui'; ctx.fillStyle = '#d6efff';
+      wrapText('Finish the ' + HABITATS[i - 1].name + ' to open this place.', r.x + r.w / 2, r.y + 162, r.w - 24, 17);
+    }
     hits.push({ r, fn });
   });
+  ctx.font = '16px system-ui'; ctx.fillStyle = '#e8f7ff'; ctx.textAlign = 'center';
+  ctx.fillText('Grow into the biggest shark to open the next place. Play again, harder, for more stars!', W / 2, 532);
+  ctx.fillText('RED tag = bigger shark, swim away!  BLUE tag = smaller shark, tag it for +3!', W / 2, 558);
+}
+
+// how hard? Pup, Hunter or Shark Expert, for one place
+function drawDiffPick() {
+  const h = pickHab, st = stars[h.id] || 0;
+  drawOcean(h); dim(0.6);
+  backButton(() => setState('levels'));
+  title(h.emoji + ' ' + h.name + ': how hard?', 92, 36);
+  DIFFS.forEach((d, i) => {
+    const r = { x: 60 + i * 290, y: 140, w: 260, h: 300 }, open = i <= st;
+    button(r, '', () => { if (settled()) { sfx.click(); startLevel(h, i); } },
+           { bg: ['#8ee6b0', '#7fd8ff', '#ffb38a'][i], off: !open });
+    for (let k = 0; k < 3; k++) star(r.x + r.w / 2 - 40 + k * 40, r.y + 52, 17, k <= i && open, 'rgba(0,0,0,.15)');
+    ctx.fillStyle = open ? '#3a2500' : 'rgba(255,255,255,.55)'; ctx.textAlign = 'center';
+    fitText(open ? d.name : '\u{1F512} ' + d.name, r.x + r.w / 2, r.y + 118, r.w - 20, 28);
+    ctx.font = '16px system-ui';
+    wrapText(open ? d.about : 'Finish the ' + h.name + ' as ' + aOrAn(DIFFS[i - 1].name) + ' first.', r.x + r.w / 2, r.y + 156, r.w - 34, 21);
+    if (st > i) { ctx.font = 'bold 18px system-ui'; ctx.fillStyle = '#1d6b3c'; ctx.fillText('\u2714 Done!', r.x + r.w / 2, r.y + 268); }
+  });
   ctx.font = '17px system-ui'; ctx.fillStyle = '#e8f7ff'; ctx.textAlign = 'center';
-  ctx.fillText('Grow into the biggest shark in a place to open the next one.', W / 2, 490);
-  ctx.fillText('RED tag = bigger shark, swim away!  BLUE tag = smaller shark, tag it for +3!', W / 2, 518);
+  ctx.fillText('Win all three to get 3 stars for the ' + h.name + '.', W / 2, 490);
 }
 
 function drawEvolve() {
@@ -1256,33 +1398,36 @@ function drawOver() {
   ctx.font = '19px system-ui'; ctx.fillStyle = '#bfe4ff';
   ctx.fillText('You ate ' + eaten + ' things, and you have found ' + seen.size + ' of ' + SPECIES.length + ' sharks.', W / 2, 385);
   button({ x: W / 2 - 220, y: 420, w: 440, h: 60 }, 'Keep swimming as ' + aOrAn(me.name), () => { if (settled()) keepSwimming(); }, { size: 20 });
-  button({ x: W / 2 - 170, y: 500, w: 340, h: 44 }, 'Start the ' + hab.name + ' again', () => { if (settled()) startLevel(hab); }, { ...smallBtn, size: 16, radius: 12 });
+  button({ x: W / 2 - 170, y: 500, w: 340, h: 44 }, 'Start the ' + hab.name + ' again', () => { if (settled()) startLevel(hab, diff); }, { ...smallBtn, size: 16, radius: 12 });
 }
 
 function drawComplete() {
   dim(0.82);
   ctx.textAlign = 'center';
   ctx.font = 'bold 50px system-ui'; ctx.fillStyle = '#ffd166';
-  ctx.fillText('AMAZING!', W / 2, 90);
+  ctx.fillText('AMAZING!', W / 2, 84);
   ctx.font = '24px system-ui'; ctx.fillStyle = '#fff';
-  ctx.fillText('You are the top shark of the ' + hab.name + '!', W / 2, 132);
-  drawSharkFit(me, W / 2, 245, 460, 160, t * 0.12, false);
-  for (let i = 0; i < 3; i++) star(W / 2 - 60 + i * 60, 360, 24, true);
-  let y = 420;
-  if (newlyUnlocked) {
-    ctx.font = 'bold 22px system-ui'; ctx.fillStyle = '#8ee6b0';
-    ctx.fillText('New place unlocked: ' + newlyUnlocked.emoji + ' ' + newlyUnlocked.name + '!', W / 2, y);
-  }
-  const next = HABITATS[hab.i + 1];
-  const bx = W / 2 - 300;
-  if (next && next.i < unlocked) button({ x: bx, y: 450, w: 290, h: 60 }, 'Swim to the ' + next.name, () => { if (settled()) startLevel(next); }, { size: 19 });
-  button({ x: next ? bx + 310 : W / 2 - 145, y: 450, w: 290, h: 60 }, 'Keep swimming here',
-         () => { if (settled()) { setState('play'); xp = need(me); invuln = 60; } }, { ...smallBtn, size: 18, radius: 12 });
-  button({ x: W / 2 - 100, y: 528, w: 200, h: 40 }, 'All places', () => { if (settled()) setState('levels'); }, { ...smallBtn, size: 15, radius: 12 });
+  ctx.fillText('You are the top shark of the ' + hab.name + '!', W / 2, 124);
+  drawSharkFit(me, W / 2, 228, 440, 150, t * 0.12, false);
+  for (let i = 0; i < 3; i++) star(W / 2 - 60 + i * 60, 336, 24, i <= diff);
+  ctx.font = 'bold 18px system-ui'; ctx.fillStyle = '#ffd166';
+  ctx.fillText(DIFFS[diff].name + ' done!', W / 2, 384);
+  const news = [];
+  if (newlyUnlocked) news.push('New place: ' + newlyUnlocked.emoji + ' ' + newlyUnlocked.name + '!');
+  if (newDiff) news.push(newDiff.name + ' is open here now!');
+  ctx.font = 'bold 20px system-ui'; ctx.fillStyle = '#8ee6b0';
+  ctx.fillText(news.join('   '), W / 2, 416);
+  const next = HABITATS[hab.i + 1], btns = [];
+  if (next && isOpen(next)) btns.push(['Swim to the ' + next.name, () => startLevel(next), { size: 18 }]);
+  if (diff < 2) btns.push(['Try ' + DIFFS[diff + 1].name + ' ' + starText(diff + 2), () => startLevel(hab, diff + 1), { size: 18, bg: '#7fd8ff' }]);
+  btns.push(['Keep swimming here', () => { setState('play'); xp = need(me); invuln = 60; }, { ...smallBtn, size: 17, radius: 12 }]);
+  const bw = 280, gap = 16, x0 = W / 2 - (btns.length * bw + (btns.length - 1) * gap) / 2;
+  btns.forEach(([label, fn, o], i) => button({ x: x0 + i * (bw + gap), y: 440, w: bw, h: 62 }, label, () => { if (settled()) fn(); }, o));
+  button({ x: W / 2 - 100, y: 522, w: 200, h: 40 }, 'All places', () => { if (settled()) setState('levels'); }, { ...smallBtn, size: 15, radius: 12 });
 }
 
 // ---------- Sharkopedia ----------
-function tabRect(i) { return { x: 26 + i * 184, y: 66, w: 172, h: 40 }; }
+function tabRect(i) { const step = (W - 46) / HABITATS.length; return { x: 26 + i * step, y: 62, w: step - 6, h: 46 }; }
 function cardRect(i) { return { x: 26 + (i % 5) * 184, y: 120 + Math.floor(i / 5) * 200, w: 172, h: 188 }; }
 function drawBook() {
   ctx.fillStyle = '#021626'; ctx.fillRect(0, 0, W, H);
@@ -1293,7 +1438,7 @@ function drawBook() {
     const n = h.ladder.filter(s => seen.has(s.id)).length;
     button(tabRect(i), open ? h.emoji + ' ' + h.name + ' ' + n + '/' + h.ladder.length : '\u{1F512} Secret',
            () => { sfx.click(); book.tab = i; },
-           { size: 14, radius: 10, bg: sel ? h.top : 'rgba(255,255,255,.1)', fg: '#fff', ring: sel ? '#ffd166' : null });
+           { size: 13, radius: 10, bg: sel ? h.top : 'rgba(255,255,255,.1)', fg: '#fff', ring: sel ? '#ffd166' : null });
   });
   const h = HABITATS[book.tab];
   h.ladder.forEach((sp, i) => {
@@ -1395,17 +1540,25 @@ function drawQuizMenu() {
   backButton();
   title('SHARK QUIZ', 80, 52, '#7fe0ff');
   ctx.font = '20px system-ui'; ctx.fillStyle = '#e8f7ff'; ctx.textAlign = 'center';
-  ctx.fillText('10 questions. How many can you get right?', W / 2, 120);
+  ctx.fillText(FACTS.length + ' questions and counting. How many can you get right?', W / 2, 120);
+  const card = i => ({ x: 44 + i * 222, y: 160, w: 206, h: 270 });
   QUIZ_LEVELS.forEach((q, i) => {
-    const r = { x: 60 + i * 290, y: 170, w: 260, h: 250 };
+    const r = card(i);
     button(r, '', () => startQuiz(i), { bg: ['#8ee6b0', '#7fd8ff', '#ffb38a'][i] });
-    for (let s = 0; s < 3; s++) star(r.x + r.w / 2 - 40 + s * 40, r.y + 50, 16, s < q.stars);
+    for (let s = 0; s < 3; s++) star(r.x + r.w / 2 - 36 + s * 36, r.y + 50, 15, s < q.stars);
     ctx.fillStyle = '#3a2500'; ctx.textAlign = 'center';
-    fitText(q.name, r.x + r.w / 2, r.y + 115, r.w - 20, 28);
+    fitText(q.name, r.x + r.w / 2, r.y + 115, r.w - 20, 26);
     ctx.font = '16px system-ui'; wrapText(q.about, r.x + r.w / 2, r.y + 148, r.w - 30, 20);
     ctx.font = 'bold 16px system-ui';
-    ctx.fillText('Best: ' + (quizBest[i] || 0) + ' / 10', r.x + r.w / 2, r.y + 215);
+    ctx.fillText('Best: ' + (quizBest[i] || 0) + ' / 10', r.x + r.w / 2, r.y + 240);
   });
+  const r = card(3);
+  button(r, '', () => startQuiz(3), { bg: '#ff9ec4' });
+  ctx.font = '38px system-ui'; ctx.textAlign = 'center'; ctx.fillText('\u{1F525}', r.x + r.w / 2, r.y + 64);
+  ctx.fillStyle = '#3a2500'; fitText('Shark Streak', r.x + r.w / 2, r.y + 115, r.w - 20, 26);
+  ctx.font = '16px system-ui'; wrapText('Keep going until you miss 3. It gets harder as you go!', r.x + r.w / 2, r.y + 148, r.w - 30, 20);
+  ctx.font = 'bold 16px system-ui';
+  ctx.fillText('Best: ' + (quizBest[3] || 0) + ' right', r.x + r.w / 2, r.y + 240);
   ctx.font = '17px system-ui'; ctx.fillStyle = '#e8f7ff'; ctx.textAlign = 'center';
   ctx.fillText('Tap \u{1F50A} on any question to hear it read out.', W / 2, 470);
   button({ x: W / 2 - 130, y: 495, w: 260, h: 34 }, 'Read questions to me: ' + (readAloud ? 'On' : 'Off'),
@@ -1432,7 +1585,10 @@ function drawQuiz() {
   backButton();
   speakButton(W - 66, 14, () => askAloud(true));
   ctx.textAlign = 'center'; ctx.font = 'bold 16px system-ui'; ctx.fillStyle = '#bfe4ff';
-  ctx.fillText(QUIZ_LEVELS[quiz.lv].name + ' quiz · Question ' + (quiz.i + 1) + ' of ' + quiz.qs.length + ' · Right: ' + quiz.score, W / 2, 36);
+  if (quiz.streak) {
+    ctx.fillText('Shark Streak (' + QUIZ_LEVELS[streakLevel(quiz.i)].name + ') · Question ' + (quiz.i + 1) + ' · Right: ' + quiz.score, W / 2 - 50, 36);
+    for (let k = 0; k < STREAK; k++) heart(W / 2 + 170 + k * 28, 30, k < quiz.lives);
+  } else ctx.fillText(QUIZ_LEVELS[quiz.lv].name + ' quiz · Question ' + (quiz.i + 1) + ' of ' + quiz.qs.length + ' · Right: ' + quiz.score, W / 2, 36);
   ctx.font = 'bold 28px system-ui'; ctx.fillStyle = '#fff';
   const qy = q.answers[0].sp || !q.pic ? 100 : 90;
   wrapText(q.text, W / 2, qy, 800, 34);
@@ -1462,7 +1618,7 @@ function drawQuiz() {
     fitText((ok ? '✔ ' : '✘ ') + q.feedback, 64, 502, 650, 24);
     ctx.font = '17px system-ui'; ctx.fillStyle = '#fff';
     wrapText(q.why, 64, 528, 650, 21);
-    button({ x: W - 230, y: 496, w: 170, h: 70 }, quiz.i + 1 < quiz.qs.length ? 'Next ▶' : 'Finish ▶',
+    button({ x: W - 230, y: 496, w: 170, h: 70 }, quiz.i + 1 < quiz.qs.length || (quiz.streak && quiz.lives > 0) ? 'Next ▶' : 'Finish ▶',
            () => { if (settled()) nextQ(); }, { size: 22 });
   }
 }
@@ -1471,9 +1627,9 @@ function drawQuizEnd() {
   drawOcean(HAB.open); dim(0.7);
   ctx.textAlign = 'center';
   ctx.font = 'bold 44px system-ui'; ctx.fillStyle = '#ffd166';
-  ctx.fillText(QUIZ_LEVELS[quiz.lv].name + ' quiz done!', W / 2, 100);
+  ctx.fillText(quiz.streak ? 'Shark Streak over!' : QUIZ_LEVELS[quiz.lv].name + ' quiz done!', W / 2, 100);
   ctx.font = 'bold 64px system-ui'; ctx.fillStyle = '#fff';
-  ctx.fillText(quiz.score + ' / ' + quiz.qs.length, W / 2, 190);
+  ctx.fillText(quiz.streak ? quiz.score + ' right!' : quiz.score + ' / ' + quiz.qs.length, W / 2, 190);
   const st = quizStars(quiz.score);
   for (let i = 0; i < 3; i++) star(W / 2 - 80 + i * 80, 260, 32, i < st);
   ctx.font = '24px system-ui'; ctx.fillStyle = '#e8f7ff';
@@ -1492,6 +1648,7 @@ function draw() {
   switch (state) {
     case 'menu': drawMenu(); break;
     case 'levels': drawLevels(); break;
+    case 'diffPick': drawDiffPick(); break;
     case 'play': case 'free': drawWater(); break;
     case 'evolve': drawWater(); hits = []; drawEvolve(); break;
     case 'over': drawWater(); hits = []; drawOver(); break;

@@ -16,7 +16,7 @@ installed on their Samsung tablets as apps.
 | Folder | Game | For | Cache |
 |---|---|---|---|
 | `scavenger/` | Desert Scavenger | | `scavenger-v1` |
-| `sharks/` | Shark Reef, with Shark Dentist | Alex (younger, loves sharks) | `sharks-v5` |
+| `sharks/` | Shark Reef, with Shark Dentist | Alex (younger, loves sharks) | `sharks-v6` |
 | `bigblue/` | Big Blue: whales, dolphins, seals, penguins | Alex | `bigblue-v2` |
 | `goobers/` | Goober Chaos, a silly lab sandbox | | `goobers-v1` |
 | `longdog/` | Long Dog Games: three wiener dog games | Josh (10) | `longdog-v1` |
@@ -48,6 +48,42 @@ Every folder is the same:
    first: a locked 1Password makes the commit fail.
 5. Pages takes about a minute. Then reload the game on the tablet (twice,
    if it's installed: the first load fetches the new version).
+
+## Shark Reef (`sharks/`)
+
+Alex's shark game. Files: `data.js` (places, sharks, quiz questions,
+teeth), `game.js` (Swim & Grow, Free Swim, the quiz, the Sharkopedia),
+`dentist.js` (Shark Dentist). Facts are written for a young shark expert:
+short, and true.
+
+- **Swim & Grow:** 7 places, in this order: Coral Reef, Sandy Shores,
+  Kelp Forest, Open Ocean, Icy North, Deep Sea, Ancient Seas (the
+  "Secret!"). Finishing a place opens the next. 47 sharks in all.
+- **Difficulty:** each place can be played as Pup (1 star), Hunter (2) or
+  Shark Expert (3). Winning one opens the next for that place. Harder
+  means more food to grow, faster sharks that chase from further away,
+  more jellyfish, and fishing hooks to dodge (no hooks in Ancient Seas).
+  The numbers are in `DIFFS` in `game.js`. A robot finished every place
+  at every difficulty.
+- **Quiz:** 157 questions in `FACTS` (`d`: 1 Pup, 2 Hunter, 3 Expert),
+  plus questions made from the shark data. Three 10-question quizzes,
+  and Shark Streak: it goes on until you miss 3, and gets harder as you go.
+- Saved in localStorage: `sharkSeen2`, `sharkDone`, `sharkStars` (each
+  place's difficulties won), `sharkQuizBest` (the 4th number is the
+  streak). The old `sharkUnlocked` count is only read, so places opened
+  before the new ones were added stay open.
+- Added 2026-12-24, after the family's trip to SeaWorld: Sandy Shores (the
+  sharks you see in aquarium tanks and touch pools: bamboo, sand tiger,
+  sandbar, bonnethead and more) and the Icy North, plus aquarium and ray
+  questions.
+
+### Ideas for expansions
+
+- A ray touch pool: stroke cownose rays gently with two fingers.
+- An aquarium keeper game: feed each shark its own food on a pole, and
+  give check-ups.
+- A rescue game: help a stranded animal get better and go back to the sea.
+- Rays and sawfish as a new place (they're shark cousins).
 
 ## Long Dog Games (`longdog/`)
 
