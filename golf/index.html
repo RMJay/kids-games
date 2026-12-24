@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2f8f3a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Critter Golf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --green:#2f8f3a; --green-d:#1f6a28; --green-l:#e6f6dc; --sky:#d9f1ff; --paper:#fffdf6;
+  --ink:#1f2a1c; --ink-2:#5b6757; --gold:#f2b705; --flag:#e8423a; --line:#d7e6cf;
+  --display:"Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;overflow:hidden;background:#3e7d33;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;}
+input{-webkit-user-select:text;user-select:text;}
+[hidden]{display:none!important;}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;text-wrap:balance;}
+p{margin:0;}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px;}
+
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);}
+#cv{flex:1;min-height:0;width:100%;display:block;touch-action:none;}
+
+.btn{border:0;border-radius:18px;padding:12px 26px;font-family:var(--display);font-weight:800;font-size:24px;line-height:1.1;
+  background:var(--green);color:#fff;box-shadow:0 5px 0 var(--green-d);transition:transform .08s;}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--green-d);}
+.btn.big{font-size:32px;padding:14px 40px;border-radius:22px;}
+.btn.alt{background:#fff;color:var(--green-d);box-shadow:0 5px 0 #b9cfb0;}
+.btn.gold{background:var(--gold);color:#3b2a00;box-shadow:0 5px 0 #b38600;}
+.btn.small{font-size:19px;padding:8px 16px;border-radius:14px;}
+
+/* menu screens */
+.screen{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px 16px;
+  background:radial-gradient(ellipse at 50% 110%,#8fd16a 0 40%,transparent 41%),linear-gradient(#bfe8ff,#e9f8ff 60%,#bfe8ff);}
+.screen h2{font-size:40px;color:var(--green-d);}
+.title-logo{font-family:var(--display);font-weight:800;font-size:clamp(56px,10vw,108px);line-height:.9;color:#fff;text-align:center;
+  -webkit-text-stroke:3px var(--green-d);paint-order:stroke fill;text-shadow:0 6px 0 var(--green-d);letter-spacing:1px;}
+.title-sub{font-size:22px;font-weight:800;color:var(--green-d);text-align:center;}
+.lineup{display:flex;gap:6px;align-items:flex-end;justify-content:center;flex-wrap:wrap;}
+.lineup figure{margin:0;display:flex;flex-direction:column;align-items:center;font-family:var(--display);font-weight:800;font-size:20px;color:var(--green-d);}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;}
+
+.players{display:flex;flex-direction:column;gap:10px;width:min(820px,100%);}
+.prow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:8px 12px;box-shadow:0 3px 0 var(--line);}
+.prow .dot{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15),0 0 0 2px rgba(0,0,0,.15);}
+.prow input{flex:1;min-width:0;font:inherit;font-weight:800;font-size:22px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:#fbfff8;}
+.picks{display:flex;gap:6px;}
+.pick{border:3px solid transparent;border-radius:16px;background:var(--green-l);padding:0;width:70px;height:70px;display:grid;place-items:center;}
+.pick[aria-pressed="true"]{border-color:var(--green);background:#c9efb5;}
+.prow .x{border:0;background:none;font-size:28px;color:var(--ink-2);width:40px;height:40px;border-radius:50%;}
+
+.courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(920px,100%);}
+.course{display:flex;align-items:center;gap:12px;border:0;border-radius:22px;padding:10px 16px 10px 8px;text-align:left;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);}
+.course:active{transform:translateY(3px);}
+.course h3{font-size:28px;}
+.course p{font-size:16px;font-weight:700;opacity:.95;}
+.course .best{display:inline-block;margin-top:4px;background:rgba(0,0,0,.22);border-radius:999px;padding:1px 10px;font-size:15px;font-weight:800;}
+.course.tour{grid-column:1 / -1;justify-content:center;background:linear-gradient(90deg,#a8743f,#8d7b68,#4b321f,#f58fb0);}
+.course.tour .pics{display:flex;}
+
+/* the bar along the top while playing */
+#hud{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d);z-index:5;min-height:64px;}
+.iconbtn{border:0;background:rgba(0,0,0,.2);border-radius:14px;width:50px;height:50px;display:grid;place-items:center;flex:none;}
+#holeInfo{display:flex;flex-direction:column;line-height:1.1;min-width:0;flex:1;}
+#holeInfo b{font-family:var(--display);font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#holeInfo span{font-weight:800;font-size:16px;opacity:.9;white-space:nowrap;}
+.chip{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.2);border-radius:16px;padding:2px 14px 2px 4px;min-height:50px;}
+.chip b{font-family:var(--display);font-size:21px;display:block;line-height:1.1;white-space:nowrap;}
+.chip small{font-weight:800;font-size:15px;opacity:.95;white-space:nowrap;}
+#abilBtn{border:0;color:#fff;background:#f2b705;color:#3b2a00;box-shadow:0 4px 0 #b38600;border-radius:16px;padding:2px 14px 2px 4px;display:flex;align-items:center;gap:6px;text-align:left;min-height:50px;}
+#abilBtn.armed{background:#fff;box-shadow:0 0 0 4px #ffe066,0 4px 0 #b38600;animation:pulse .8s infinite alternate;}
+#abilBtn.used{background:rgba(0,0,0,.2);color:rgba(255,255,255,.7);box-shadow:none;}
+@keyframes pulse{to{box-shadow:0 0 0 8px #ffe066,0 4px 0 #b38600;}}
+
+/* pop-up panels */
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,30,10,.45);padding:16px;z-index:10;}
+.panel{background:var(--paper);border-radius:28px;padding:22px 26px;width:min(720px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;}
+.panel.wide{width:min(1000px,100%);}
+.panel h2{font-size:42px;color:var(--green-d);}
+.panel .kicker{font-family:var(--display);font-weight:800;font-size:20px;color:var(--ink-2);letter-spacing:.5px;text-transform:uppercase;}
+.parpill{display:inline-block;background:var(--green);color:#fff;font-family:var(--display);font-weight:800;font-size:24px;border-radius:999px;padding:2px 20px;}
+.tip{font-size:20px;font-weight:700;}
+.fact{display:flex;gap:12px;align-items:center;text-align:left;background:#fff6d8;border-radius:18px;padding:8px 14px 8px 6px;font-weight:700;}
+.fact b{color:#9a6a00;}
+.turnlist{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.turnlist div{display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:15px;}
+
+table.card{border-collapse:separate;border-spacing:0;width:100%;font-weight:800;font-size:19px;}
+table.card th,table.card td{padding:6px 4px;border-bottom:2px solid var(--line);}
+table.card th{font-family:var(--display);color:var(--ink-2);font-size:17px;}
+table.card td.name{text-align:left;white-space:nowrap;}
+table.card td.name span{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;}
+table.card .s{display:inline-grid;place-items:center;min-width:34px;height:34px;}
+table.card .s.under{border:2.5px solid #d4442e;border-radius:50%;color:#d4442e;}
+table.card .s.under2{border:2.5px double #d4442e;border-width:5px;border-radius:50%;color:#d4442e;}
+table.card .s.over{border:2.5px solid #2f6fd1;border-radius:6px;color:#2f6fd1;}
+table.card .s.over2{border:5px double #2f6fd1;border-radius:6px;color:#2f6fd1;}
+table.card td.tot{font-family:var(--display);font-size:24px;}
+table.card tr.lead td{background:#fff6d8;}
+.vs{font-size:15px;color:var(--ink-2);}
+.goldfact{font-weight:700;color:var(--ink-2);font-size:16px;}
+
+.words{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;text-align:left;font-size:18px;}
+.words b{font-family:var(--display);font-size:22px;color:var(--green-d);}
+.podium{display:flex;align-items:flex-end;gap:14px;justify-content:center;}
+.podium div{display:flex;flex-direction:column;align-items:center;font-weight:800;}
+.podium .step{width:120px;border-radius:12px 12px 0 0;background:var(--green);color:#fff;font-family:var(--display);font-size:32px;display:grid;place-items:center;}
+
+@media (max-height:620px){ .screen h2{font-size:30px;} .panel h2{font-size:32px;} .title-logo{font-size:60px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud" hidden>
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause">
+      <svg width="26" height="26" viewBox="0 0 26 26"><rect x="5" y="4" width="6" height="18" rx="2" fill="#fff"/><rect x="15" y="4" width="6" height="18" rx="2" fill="#fff"/></svg>
+    </button>
+    <div id="holeInfo"><b id="hudHole"></b><span id="hudPar"></span></div>
+    <div class="chip" id="hudPlayer"><span class="pic"></span><span><b id="hudName"></b><small id="hudStrokes"></small></span></div>
+    <button id="abilBtn"><span class="pic"></span><span><b id="abilName" style="font-family:var(--display);font-size:20px;display:block;line-height:1.1"></b><small id="abilState" style="font-weight:800;font-size:14px"></small></span></button>
+  </header>
+  <canvas id="cv"></canvas>
+
+  <section class="screen" id="scrTitle">
+    <div class="title-logo">Critter Golf</div>
+    <div class="title-sub">Mini golf with a capybara, a wombat, a sable and a flamingo!</div>
+    <div class="lineup" id="lineup"></div>
+    <div class="row">
+      <button class="btn big" id="playBtn">Play!</button>
+      <button class="btn alt" id="wordsBtn">Golf words</button>
+      <button class="btn alt" id="soundBtn">Sound: on</button>
+    </div>
+  </section>
+
+  <section class="screen" id="scrSetup" hidden>
+    <h2>Who's playing?</h2>
+    <div class="players" id="players"></div>
+    <div class="row">
+      <button class="btn alt" id="setupBack">Back</button>
+      <button class="btn alt" id="addPlayer">+ Add a player</button>
+      <button class="btn big" id="setupNext">Pick a course</button>
+    </div>
+  </section>
+
+  <section class="screen" id="scrCourses" hidden>
+    <h2>Pick a course</h2>
+    <div class="courses" id="courses"></div>
+    <div class="row"><button class="btn alt" id="coursesBack">Back</button></div>
+  </section>
+
+  <div class="overlay" id="ovl" hidden><div class="panel" id="panel"></div></div>
+</div>
+
+<script src="holes.js"></script>
+<script src="physics.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
