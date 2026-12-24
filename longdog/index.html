@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#d4442e">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Long Dog Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --sky:#bfe6ff; --grass:#5fae3e; --grass-d:#3d7a26; --bone:#fff3dc; --paper:#fffdf7;
+  --ink:#2b1b10; --ink-2:#6e5646; --kibble:#8a4b22; --barn:#d4442e; --barn-d:#9f2d1c;
+  --ball:#d9ee3b; --line:#ecd9b8; --good:#3f9a2c; --warn:#e09a00; --bad:#d4442e; --gold:#f2b705;
+  --display:"Baloo 2","Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html,body{background:var(--bone);overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+button,canvas,.meter{touch-action:manipulation;}
+input{-webkit-user-select:text;user-select:text;}
+body{color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;}
+*{box-sizing:border-box;}
+[hidden]{display:none!important;}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance;}
+p{margin:0;}
+button{font:inherit;color:inherit;}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px;}
+
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--barn);color:#fff;
+  display:flex;align-items:center;gap:12px;padding:8px 16px;box-shadow:0 3px 0 var(--barn-d);}
+.brand{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jar{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.18);border-radius:999px;padding:2px 12px 2px 8px;font-weight:800;white-space:nowrap;}
+.jar svg{width:22px;height:22px;}
+.tb-btn{background:rgba(255,255,255,.16);border:0;border-radius:10px;padding:6px 12px;font-weight:800;cursor:pointer;color:#fff;}
+.tb-btn:hover{background:rgba(255,255,255,.28);}
+
+main{max-width:1120px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;}
+
+.btn{appearance:none;border:0;cursor:pointer;font-weight:800;font-size:16px;border-radius:14px;padding:10px 16px;
+  background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #c9ae86, inset 0 0 0 2px #e4cfa9;transition:transform .06s;
+  text-align:left;}
+.btn:hover:not(:disabled){background:#fff;}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #c9ae86, inset 0 0 0 2px #e4cfa9;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn.primary{background:var(--barn);color:#fff;box-shadow:0 4px 0 var(--barn-d);}
+.btn.primary:hover:not(:disabled){background:#e14f38;}
+.btn.green{background:var(--grass);color:#fff;box-shadow:0 4px 0 var(--grass-d);}
+.btn.green:hover:not(:disabled){background:#68bb46;}
+.btn.ghost{background:transparent;box-shadow:inset 0 0 0 2px #d9c29c;}
+.btn.small{font-size:14px;padding:6px 12px;}
+.btn small{display:block;font-weight:600;font-size:13px;color:var(--ink-2);}
+.btn.primary small,.btn.green small{color:rgba(255,255,255,.85);}
+
+.card{background:var(--paper);border-radius:20px;box-shadow:0 5px 0 #e2c9a0, inset 0 0 0 2px var(--line);padding:18px;}
+
+/* Setup */
+.setup{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:center;}
+.setup h1{font-size:clamp(40px,7vw,72px);font-weight:800;color:var(--barn);}
+.setup .lede{font-size:18px;color:var(--ink-2);max-width:32em;margin-top:8px;}
+.field{display:grid;gap:6px;margin-top:20px;}
+.field label{font-weight:800;}
+.field input{font:inherit;font-size:20px;font-weight:700;padding:10px 14px;border-radius:12px;border:2px solid #d9c29c;background:#fff;max-width:320px;width:100%;}
+.coats{display:flex;flex-wrap:wrap;gap:10px;}
+.coat{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;}
+.coat i{width:26px;height:26px;border-radius:50%;display:block;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15);}
+.coat[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:0 4px 0 #000;}
+.preview-wrap{background:linear-gradient(#bfe6ff 0 60%,#6cbf4a 60%);border-radius:24px;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.06);}
+.preview-wrap canvas{display:block;width:100%;}
+
+/* Hub */
+.hub-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;justify-content:space-between;margin-bottom:18px;}
+.hub-head h1{font-size:clamp(32px,5vw,52px);font-weight:800;}
+.hub-head p{color:var(--ink-2);max-width:40em;}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;}
+.game{display:flex;flex-direction:column;gap:12px;cursor:pointer;text-align:left;border:0;}
+.game:hover{transform:translateY(-2px);}
+.game canvas{width:100%;border-radius:14px;display:block;}
+.game h2{font-size:28px;font-weight:800;}
+.game p{color:var(--ink-2);}
+.game .go{margin-top:auto;}
+.tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--barn);}
+.links{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.badge{font-size:13px;font-weight:800;border-radius:999px;padding:4px 10px;background:#f1e4cb;color:#9c8a74;}
+.badge.got{background:var(--gold);color:var(--ink);}
+.how li{margin-bottom:6px;}
+.how{padding-left:20px;margin:8px 0 0;}
+
+/* Academy */
+.ac-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:20px;align-items:start;}
+.scene{border-radius:20px;overflow:hidden;box-shadow:0 5px 0 #e2c9a0;position:relative;}
+.scene canvas{display:block;width:100%;}
+.daybar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:14px 0 10px;}
+.daybar h2{font-size:28px;font-weight:800;}
+.pips{display:flex;gap:6px;align-items:center;font-weight:800;}
+.pip{width:18px;height:18px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 2px rgba(0,0,0,.15);}
+.pip.used{background:#e7d6b8;}
+.mood{font-weight:700;background:#fff;border-radius:12px;padding:8px 12px;box-shadow:inset 0 0 0 2px var(--line);}
+.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px;}
+.stats{display:grid;gap:12px;}
+.stat .row{display:flex;justify-content:space-between;font-weight:800;font-size:14px;}
+.stat .row span:last-child{font-variant-numeric:tabular-nums;color:var(--ink-2);}
+.bar{height:14px;border-radius:999px;background:#efe2c8;overflow:hidden;}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--good);transition:width .4s;}
+.bar i.mid{background:var(--warn);} .bar i.low{background:var(--bad);}
+.stat .hint{font-size:13px;color:var(--ink-2);}
+.scale{position:relative;height:22px;border-radius:8px;background:linear-gradient(90deg,#f6c9b8,#efe2c8 25%,#efe2c8 75%,#f6c9b8);}
+.scale .ideal{position:absolute;top:0;bottom:0;background:#bfe3ad;border-left:2px solid var(--good);border-right:2px solid var(--good);}
+.scale .mark{position:absolute;top:-4px;width:6px;height:30px;margin-left:-3px;background:var(--ink);border-radius:3px;transition:left .4s;}
+.scale-l{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;}
+.tricks{display:flex;flex-wrap:wrap;gap:8px;}
+.trick{font-size:13px;font-weight:800;border-radius:10px;padding:4px 10px;background:#f1e4cb;}
+.trick.got{background:var(--grass);color:#fff;}
+.panel h3{font-size:20px;margin-bottom:8px;}
+.panel section+section{margin-top:18px;}
+
+/* Modal */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(43,27,16,.55);display:grid;place-items:center;padding:16px;}
+.modal-card{background:var(--paper);border-radius:22px;max-width:520px;width:100%;padding:22px;box-shadow:0 8px 0 #c9ae86;max-height:calc(100% - 20px);overflow:auto;}
+.modal-card h2{font-size:30px;font-weight:800;margin-bottom:10px;}
+#mBody{display:grid;gap:10px;}
+#mChoices{display:grid;gap:10px;margin-top:16px;}
+.tip{background:#eaf6e2;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 2px #cfe8c0;}
+.tip.oops{background:#fde8e2;box-shadow:inset 0 0 0 2px #f4c6b8;}
+.tip b{font-family:var(--display);font-size:17px;}
+.effects{font-weight:800;color:var(--ink-2);font-size:14px;}
+.check{display:flex;gap:8px;align-items:center;font-weight:700;}
+.check input{width:20px;height:20px;}
+
+.meter{position:relative;height:42px;border-radius:12px;background:#f3dccf;box-shadow:inset 0 0 0 3px #e0bba9;overflow:hidden;cursor:pointer;}
+.meter .zone{position:absolute;top:0;bottom:0;background:#9fd88a;}
+.meter .zone .perfect{position:absolute;top:0;bottom:0;left:30%;width:40%;background:var(--gold);}
+.meter .needle{position:absolute;top:3px;bottom:3px;width:8px;margin-left:-4px;background:var(--ink);border-radius:4px;}
+.meter-hint{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink-2);pointer-events:none;}
+.trmsg{font-weight:800;min-height:3em;}
+
+/* Showdown */
+.sd-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:20px;align-items:start;margin-top:16px;}
+.boss-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;}
+.boss{display:flex;flex-direction:column;gap:6px;}
+.boss canvas{width:100%;display:block;border-radius:12px;background:linear-gradient(#cdeeff 0 70%,#7cc457 70%);}
+.boss h3{font-size:22px;}
+.boss p{font-size:14px;color:var(--ink-2);}
+.boss.locked canvas{filter:grayscale(1) brightness(.5);}
+.boss .beaten{color:var(--good);font-weight:800;font-size:14px;}
+.bstat{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:2px dashed var(--line);font-weight:700;}
+.bstat b{font-variant-numeric:tabular-nums;}
+.bstat small{display:block;font-weight:600;color:var(--ink-2);font-size:12px;}
+.warnline{color:var(--bad);font-weight:800;font-size:14px;margin-top:8px;}
+
+.arena-wrap{position:relative;border-radius:20px;overflow:hidden;box-shadow:0 5px 0 #e2c9a0;margin:0 auto;max-width:100%;touch-action:none;}
+.arena-wrap canvas{display:block;width:100%;}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:10px;padding:10px;pointer-events:none;}
+.hpbox{background:rgba(255,253,247,.92);border-radius:12px;padding:6px 10px;width:min(44%,260px);box-shadow:0 3px 0 rgba(0,0,0,.15);}
+.hpname{font-family:var(--display);font-weight:800;font-size:17px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hpbar{height:12px;border-radius:999px;background:#efe2c8;overflow:hidden;margin-top:3px;}
+.hpbar i{display:block;height:100%;background:var(--good);transition:width .35s;}
+.hpnum{font-size:12px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums;}
+.hype{height:8px;border-radius:999px;background:#efe2c8;overflow:hidden;margin-top:2px;}
+.hype i{display:block;height:100%;background:linear-gradient(90deg,#f2b705,#ff6a2a);transition:width .35s;}
+.sd-meter{position:absolute;left:10%;right:10%;bottom:14px;}
+.dodge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:18px;padding:14px 26px;font-family:var(--display);font-weight:800;font-size:28px;background:#ffffffd9;color:var(--ink-2);cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.2);}
+.dodge.live{background:var(--ball);color:var(--ink);animation:pulse .3s infinite alternate;}
+@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.08);}}
+.log{font-weight:800;font-size:18px;min-height:2.2em;margin:12px 0 8px;}
+.moves{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
+.move.super{background:linear-gradient(90deg,#f2b705,#ff6a2a);color:var(--ink);box-shadow:0 4px 0 #b85a12;}
+.fight-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap;}
+.fight-foot p{font-size:14px;color:var(--ink-2);}
+
+/* Dash */
+.dash-head{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.dash-head h2{font-size:32px;font-weight:800;}
+.score{display:flex;gap:16px;font-weight:800;font-variant-numeric:tabular-nums;}
+.score span{background:var(--paper);border-radius:10px;padding:4px 12px;box-shadow:inset 0 0 0 2px var(--line);}
+.dash-body{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center;touch-action:none;}
+.dash-wrap{position:relative;max-width:100%;border-radius:16px;overflow:hidden;box-shadow:0 0 0 6px #b07a46,0 10px 0 6px #7f532c;touch-action:none;}
+.dash-wrap canvas{display:block;width:100%;}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,27,16,.45);padding:16px;text-align:center;}
+.overlay .card{max-width:380px;display:grid;gap:10px;justify-items:center;}
+.overlay h3{font-size:34px;font-weight:800;}
+.dpad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(3,76px);gap:8px;justify-content:center;}
+.dpad button{font-size:30px;text-align:center;padding:0;}
+.dpad .up{grid-column:2;grid-row:1;} .dpad .left{grid-column:1;grid-row:2;} .dpad .down{grid-column:2;grid-row:3;} .dpad .right{grid-column:3;grid-row:2;}
+.dash-tip{text-align:center;color:var(--ink-2);margin-top:14px;font-size:14px;}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:grid;gap:8px;justify-items:center;pointer-events:none;width:min(92vw,460px);}
+.toast{background:var(--ink);color:#fff;font-weight:800;border-radius:14px;padding:10px 16px;box-shadow:0 4px 0 #000;animation:tin .25s;text-align:center;}
+.toast.gold{background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #b88a00;}
+@keyframes tin{from{opacity:0;transform:translateY(10px);}}
+
+@media (max-width:820px){
+  .setup,.ac-layout,.sd-layout{grid-template-columns:1fr;}
+  .brand{font-size:18px;}
+  .jar span{display:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;}
+}
+</style>
+
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Long Dog Games</div>
+  <div class="jar" title="Treat jar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff3dc" d="M6.5 9a2.5 2.5 0 1 1 2.2-3.7l6.6 6.6A2.5 2.5 0 1 1 18 15.5a2.5 2.5 0 1 1-3.7 2.2l-6.6-6.6A2.5 2.5 0 1 1 6.5 9z"/></svg><span>Treat jar</span> <b id="jarCount">0</b></div>
+  <button class="tb-btn" id="muteBtn" type="button">Sound on</button>
+  <button class="tb-btn" id="homeBtn" type="button" hidden>Home</button>
+</header>
+
+<main>
+  <!-- SETUP -->
+  <section id="scr-setup" hidden>
+    <div class="setup">
+      <div>
+        <span class="tag">A new puppy is coming home</span>
+        <h1>Long Dog Games</h1>
+        <p class="lede">Raise your wiener dog in the Academy, battle silly backyard bosses in the Sausage Showdown, and grow the longest dog ever in Long Dog Dash.</p>
+        <div class="field">
+          <label for="dogName">Your dog's name</label>
+          <input id="dogName" maxlength="14" value="Biscuit" autocomplete="off">
+        </div>
+        <div class="field">
+          <label>Coat color</label>
+          <div class="coats" id="coatPick"></div>
+        </div>
+        <div style="margin-top:24px"><button class="btn primary" id="startBtn" type="button">Bring my dog home</button></div>
+      </div>
+      <div class="preview-wrap"><canvas id="setupCanvas"></canvas></div>
+    </div>
+  </section>
+
+  <!-- HUB -->
+  <section id="scr-hub" hidden>
+    <div class="hub-head">
+      <div>
+        <span class="tag" id="hubDay"></span>
+        <h1 id="hubTitle"></h1>
+        <p>Care for your dog in the Academy and it gets stronger in the Showdown. Treats from Long Dog Dash go in the treat jar, and treats make training easier.</p>
+      </div>
+    </div>
+    <div class="games">
+      <button class="card game" id="goAcademy" type="button">
+        <canvas id="hubAc" width="540" height="260"></canvas>
+        <span class="tag">Learn real dog care</span>
+        <h2>Wiener Dog Academy</h2>
+        <p>Feed, walk, play and train. Protect that long back. Every day brings a new puppy problem to solve.</p>
+        <span class="btn primary go">Go to the Academy</span>
+      </button>
+      <button class="card game" id="goShowdown" type="button">
+        <canvas id="hubSd" width="540" height="260"></canvas>
+        <span class="tag" id="sdTag">Silly battles</span>
+        <h2>Sausage Showdown</h2>
+        <p>Tail whips, bark blasts and HOT DOG MODE against squirrels, a giant cat, the Mailbox Monster and the vacuum.</p>
+        <span class="btn primary go">Start a battle</span>
+      </button>
+      <button class="card game" id="goDash" type="button">
+        <canvas id="hubDash" width="540" height="260"></canvas>
+        <span class="tag" id="dashTag">Bonus game</span>
+        <h2>Long Dog Dash</h2>
+        <p>Every treat makes your dog longer. Don't get tangled round the trees, or yourself!</p>
+        <span class="btn primary go">Start dashing</span>
+      </button>
+    </div>
+    <div class="links">
+      <div class="card">
+        <h3>Badges</h3>
+        <div class="badges" id="badgeList"></div>
+      </div>
+      <div class="card">
+        <h3>Wiener dog facts</h3>
+        <ul class="how" id="factList"></ul>
+        <div style="margin-top:12px"><button class="btn ghost small" id="resetBtn" type="button">Start over with a new dog</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACADEMY -->
+  <section id="scr-academy" hidden>
+    <div class="ac-layout">
+      <div>
+        <div class="scene"><canvas id="acCanvas"></canvas></div>
+        <div class="daybar">
+          <h2 id="acDay">Day 1</h2>
+          <div class="pips" id="acPips"></div>
+        </div>
+        <p class="mood" id="acMood"></p>
+        <div class="actions" id="acActions"></div>
+      </div>
+      <aside class="card panel">
+        <section>
+          <h3 id="acStatsTitle">How is your dog?</h3>
+          <div class="stats" id="acStats"></div>
+        </section>
+        <section>
+          <h3>Weight</h3>
+          <div class="scale" id="acScale"><div class="ideal"></div><div class="mark"></div></div>
+          <div class="scale-l"><span>6 kg</span><span id="acKg">9.0 kg</span><span>13 kg</span></div>
+          <p class="stat hint" style="margin-top:4px">Green is a healthy weight for this dog. Extra weight pushes on a wiener dog's long back.</p>
+        </section>
+        <section>
+          <h3>Tricks</h3>
+          <div class="tricks" id="acTricks"></div>
+          <p class="stat hint" style="margin-top:6px">Each trick learned unlocks a Showdown move.</p>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SHOWDOWN -->
+  <section id="scr-showdown" hidden>
+    <div id="sdSelect">
+      <span class="tag">Backyard battles</span>
+      <h1 style="font-size:clamp(32px,5vw,48px);font-weight:800">Sausage Showdown</h1>
+      <div class="sd-layout">
+        <div class="card" id="sdStats"></div>
+        <div class="boss-list" id="bossList"></div>
+      </div>
+    </div>
+    <div id="sdFight" hidden>
+      <div class="arena-wrap">
+        <canvas id="sdCanvas"></canvas>
+        <div class="hud">
+          <div class="hpbox"><div class="hpname" id="pName"></div><div class="hpbar"><i id="pHp"></i></div><div class="hpnum" id="pHpNum"></div><div class="hype"><i id="hypeBar"></i></div><div class="hpnum">Hype: fill it for HOT DOG MODE</div></div>
+          <div class="hpbox" style="text-align:right"><div class="hpname" id="eName"></div><div class="hpbar"><i id="eHp"></i></div><div class="hpnum" id="eHpNum"></div></div>
+        </div>
+        <div class="meter sd-meter" id="sdMeter" hidden><div class="zone"><div class="perfect"></div></div><div class="needle"></div><span class="meter-hint">Tap anywhere!</span></div>
+        <button class="dodge" id="dodgeBtn" type="button" hidden>DODGE!</button>
+      </div>
+      <p class="log" id="sdLog" aria-live="polite"></p>
+      <div class="moves" id="moves"></div>
+      <div class="fight-foot">
+        <p>Attack: tap when the needle is on gold for a PERFECT hit. Enemy attack: tap anywhere on the yard when DODGE turns yellow.</p>
+        <button class="btn ghost small" id="fleeBtn" type="button">Run away</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASH -->
+  <section id="scr-dash" hidden>
+    <div class="dash-head">
+      <h2>Long Dog Dash</h2>
+      <div class="score"><span>Treats <b id="dScore">0</b></span><span>Length <b id="dLen">3</b></span><span>Best <b id="dBest">0</b></span></div>
+    </div>
+    <div class="dash-body" id="dashBody">
+    <div class="dash-wrap" id="dashWrap">
+      <canvas id="dashCanvas"></canvas>
+      <div class="overlay" id="dashOverlay">
+        <div class="card">
+          <h3 id="dOvTitle">Ready?</h3>
+          <p id="dOvText">Swipe anywhere or use the arrow buttons to steer.</p>
+          <button class="btn primary" id="dashGo" type="button">Go!</button>
+        </div>
+      </div>
+    </div>
+    <div class="dpad" aria-label="Steer">
+      <button class="btn up" data-d="0,-1" type="button" aria-label="Up">▲</button>
+      <button class="btn left" data-d="-1,0" type="button" aria-label="Left">◀</button>
+      <button class="btn down" data-d="0,1" type="button" aria-label="Down">▼</button>
+      <button class="btn right" data-d="1,0" type="button" aria-label="Right">▶</button>
+    </div>
+    </div>
+    <p class="dash-tip">Swipe anywhere or use the arrow buttons to steer. Bones make you longer. Golden bones are worth 3 treats but vanish fast. Every treat goes in the treat jar for training.</p>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal-card"><h2 id="mTitle"></h2><div id="mBody"></div><div id="mChoices"></div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- sound ----------
+const sfx = (() => {
+  let ac = null, on = store.get('ldg-sound', true);
+  function ctx() {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(f, d, type = 'sine', v = 0.15, slide = 0, delay = 0) {
+    if (!on) return; const a = ctx(); if (!a) return;
+    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+  }
+  return {
+    get on() { return on; },
+    toggle() { on = !on; store.set('ldg-sound', on); return on; },
+    bark() { tone(560, 0.11, 'sawtooth', 0.1, -280); tone(500, 0.13, 'sawtooth', 0.1, -260, 0.15); },
+    chomp() { tone(190, 0.06, 'square', 0.07); tone(160, 0.06, 'square', 0.07, 0, 0.12); tone(180, 0.06, 'square', 0.07, 0, 0.24); },
+    ding() { tone(880, 0.15, 'triangle', 0.14); tone(1320, 0.22, 'triangle', 0.11, 0, 0.1); },
+    bonk() { tone(150, 0.25, 'square', 0.12, -80); },
+    whoosh() { tone(900, 0.22, 'sawtooth', 0.035, -700); },
+    hit() { tone(240, 0.12, 'square', 0.14, -150); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.13, 0, i * 0.11)); },
+    lose() { [392, 330, 262].forEach((f, i) => tone(f, 0.26, 'triangle', 0.13, 0, i * 0.2)); },
+    stretch() { tone(200, 0.4, 'sine', 0.15, 500); },
+    eat() { tone(660, 0.07, 'square', 0.06, 200); },
+  };
+})();
+
+// ---------- data ----------
+const COATS = {
+  red: { name: 'Red', base: '#b4532a', dark: '#83381a', light: '#d98a52', nose: '#2a1a12' },
+  blacktan: { name: 'Black & tan', base: '#2f241f', dark: '#17100c', light: '#c98a4b', nose: '#0d0907', tan: true },
+  dapple: { name: 'Dapple', base: '#8d6b52', dark: '#5a4233', light: '#cfae90', nose: '#2a1a12', spots: ['#4b3a30', '#c2bbb3'] },
+  cream: { name: 'Cream', base: '#e0b97f', dark: '#bf955a', light: '#f5e0b8', nose: '#3a2618' },
+};
+const STAT_NAMES = { full: 'Tummy', happy: 'Happiness', energy: 'Energy', fit: 'Fitness', health: 'Back & health' };
+const STAT_HINTS = {
+  full: 'Two meals a day. Not too much!',
+  happy: 'Play, cuddles and digging.',
+  energy: 'Walks and play use it up. Naps fill it.',
+  fit: 'Walks build it. More HP in battles.',
+  health: 'No jumping off things. Lift with two hands.',
+};
+const IDEAL = [8.0, 10.5];
+const TRICKS = [
+  { id: 'sit', name: 'Sit', cmd: 'Sit!', move: 'Sit & Stay', how: 'Hold a treat above their nose and move it slowly back over their head. As their bottom goes down, say "Sit" and reward straight away.' },
+  { id: 'down', name: 'Down', cmd: 'Down!', move: 'Play Dead', how: 'From a sit, lower the treat to the floor between their paws. When their tummy touches the floor, reward.' },
+  { id: 'shake', name: 'Shake', cmd: 'Shake!', move: 'Paw Punch', how: 'Hold a treat in a closed hand near their paw. When they lift a paw to dig at it, say "Shake" and reward.' },
+  { id: 'roll', name: 'Roll over', cmd: 'Roll over!', needs: 'down', move: 'Belly Roll', how: 'From a down, move a treat slowly round to the side of their head so they roll. Only on soft ground, and never push them over: be gentle with that long back.' },
+];
+const BADGES = {
+  firstmeal: 'First Meal', ramp: 'Ramp Builder', sit: 'Learned Sit', down: 'Learned Down', shake: 'Learned Shake', roll: 'Learned Roll Over',
+  backhero: 'Back Hero', fitpup: 'Fit Pup', weight: 'Perfect Weight', digger: 'Digger', week: 'One Week Together',
+  squirrels: 'Squirrel Buster', cat: 'Cat Tamer', mailbox: 'Mail Stopper', vacuum: 'Showdown Champion', dash20: 'Long Dog', dash40: 'Longest Dog Ever',
+};
+const FACTS = [
+  '"Dachshund" is German for "badger dog". They were bred to dig badgers out of their burrows.',
+  'Their long back and short legs make back injuries common. Ramps and careful lifting help a lot.',
+  'There are three coats: smooth, long-haired and wire-haired. Dapple is a spotty pattern.',
+  'A standard dachshund weighs about 7 to 14 kg. A miniature is under 5 kg.',
+  'They are brave, loud barkers for their size, and famously stubborn. Short, fun training works best.',
+  'Many live 12 to 16 years, so your dog could be around until you finish school!',
+];
+
+let S = store.get('ldg-state', null);
+function freshState(name, coat) {
+  return {
+    name, coat, day: 1, actions: 3,
+    stats: { full: 55, happy: 70, energy: 90, fit: 30, health: 100 },
+    weight: 9.0, tricks: { sit: 0, down: 0, shake: 0, roll: 0 },
+    ramp: false, jar: 5, badges: [], good: 0, weightDays: 0, beaten: 0, dashBest: 0, recent: [], introDone: false,
+  };
+}
+function save() { store.set('ldg-state', S); }
+const learned = id => S.tricks[id] >= 3;
+const N = () => esc(S.name);
+
+// ---------- UI helpers ----------
+function toast(msg, gold) {
+  const t = document.createElement('div'); t.className = 'toast' + (gold ? ' gold' : ''); t.textContent = msg;
+  $('#toast').appendChild(t); setTimeout(() => t.remove(), 2800);
+}
+function award(id) {
+  if (S.badges.includes(id)) return;
+  S.badges.push(id); save(); sfx.win(); toast('New badge: ' + BADGES[id], true);
+}
+function updateJar() { $('#jarCount').textContent = S ? S.jar : 0; }
+
+let currentPress = null;
+function modal({ title, html = '', choices }) {
+  return new Promise(res => {
+    $('#mTitle').textContent = title; $('#mBody').innerHTML = html;
+    const box = $('#mChoices'); box.innerHTML = '';
+    choices.forEach((c, i) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'btn ' + (c.cls || ''); b.innerHTML = c.label + (c.sub ? `<small>${c.sub}</small>` : '');
+      if (c.disabled) b.disabled = true;
+      b.onclick = () => { $('#modal').hidden = true; res(i); };
+      box.appendChild(b);
+    });
+    $('#modal').hidden = false;
+    const f = box.querySelector('button:not([disabled])'); if (f) f.focus();
+  });
+}
+
+function runMeter(el, { zone = 0.24, center = 0.5, speed = 1.1 } = {}) {
+  return new Promise(res => {
+    el.hidden = false;
+    const z = el.querySelector('.zone'), n = el.querySelector('.needle');
+    center = clamp(center, zone / 2, 1 - zone / 2);
+    z.style.left = (center - zone / 2) * 100 + '%'; z.style.width = zone * 100 + '%';
+    const t0 = performance.now(); let p = 0, done = false, raf;
+    function tick(now) { const t = (now - t0) / 1000 * speed; p = 1 - Math.abs((t % 2) - 1); n.style.left = p * 100 + '%'; raf = requestAnimationFrame(tick); }
+    raf = requestAnimationFrame(tick);
+    const finish = () => {
+      if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(to); currentPress = null; el.onclick = null;
+      const d = Math.abs(p - center);
+      const q = d <= zone * 0.2 ? 'perfect' : d <= zone / 2 ? 'good' : 'miss';
+      setTimeout(() => { res(q); }, 250);
+    };
+    const to = setTimeout(() => { p = -1; finish(); }, 6000);
+    currentPress = finish; el.onclick = finish;
+  });
+}
+
+addEventListener('keydown', e => {
+  if ((e.code === 'Space' || e.key === ' ') && currentPress) { e.preventDefault(); currentPress(); return; }
+  if (cur === 'dash') {
+    const k = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[e.code];
+    if (k && $('#modal').hidden) { e.preventDefault(); dashTurn(k[0], k[1]); }
+  }
+});
+
+// ---------- drawing helpers ----------
+function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function ell(c, x, y, rx, ry, rot = 0) { c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2); }
+function circ(c, x, y, r) { c.beginPath(); c.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2); }
+function fill(c, col) { c.fillStyle = col; c.fill(); }
+
+// opt.room() gives the width it may take and opt.maxH() the height, so a
+// screen fits a tablet without scrolling; the wrapper is narrowed to match.
+function setupCanvas(cv, W, H, opt = {}) {
+  const ctx = cv.getContext('2d');
+  const o = { ctx, W, H, fit() {
+    let w = opt.room ? opt.room() : cv.parentElement.clientWidth; if (!w) return;
+    let h = w * H / W;
+    if (opt.maxH) { const m = Math.max(220, opt.maxH()); if (h > m) { h = m; w = h * W / H; } }
+    if (opt.room) cv.parentElement.style.width = w + 'px';
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  } };
+  addEventListener('resize', () => o.fit());
+  return o;
+}
+function fixedCanvas(cv, W, H) {
+  const ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+// Side view wiener dog. (x, y) is the middle of the ground under it; it faces right unless facing = -1.
+function drawDog(c, x, y, s, coatKey, o = {}) {
+  const k = COATS[coatKey] || COATS.red, L = o.len || 90, t = o.t || 0;
+  c.save(); c.translate(x, y); c.scale(s * (o.facing || 1), s);
+  if (o.rot) c.rotate(o.rot);
+  const lp = o.walk ? Math.sin(t * 14) : 0;
+  c.fillStyle = 'rgba(0,0,0,.16)'; ell(c, 0, 15, L / 2 + 26, 6); c.fill();
+  if (o.bun) { rr(c, -L / 2 - 16, -42, L + 34, 28, 14); fill(c, '#d99b52'); }
+  // tail
+  const wag = Math.sin(t * (o.happy ? 20 : 6)) * (o.happy ? 11 : 4);
+  c.strokeStyle = k.base; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-L / 2 + 6, -22); c.quadraticCurveTo(-L / 2 - 14, -26, -L / 2 - 26, -38 + wag); c.stroke();
+  const leg = (lx, ph, col) => {
+    c.save(); c.translate(lx, -8); c.rotate(ph * 0.45);
+    rr(c, -4.5, 0, 9, 21, 4.5); fill(c, col);
+    if (k.tan) { rr(c, -4.5, 12, 9, 9, 4.5); fill(c, k.light); }
+    c.restore();
+  };
+  if (!o.lying) { leg(-L / 2 + 14, lp, k.dark); leg(L / 2 - 16, -lp, k.dark); }
+  // body
+  rr(c, -L / 2, -33, L, 31, 15.5); fill(c, k.base);
+  ell(c, 2, -7, L / 2 - 10, 5.5); fill(c, k.tan ? k.light : k.light + 'aa');
+  if (k.spots) {
+    for (let i = 0; i < 9; i++) {
+      const px = -L / 2 + 12 + ((i * 37) % Math.max(20, L - 22)), py = -27 + ((i * 11) % 15);
+      ell(c, px, py, 5 + (i % 3) * 2, 3.5 + (i % 2) * 2, i); fill(c, k.spots[i % 2]);
+    }
+  }
+  if (!o.lying) { leg(-L / 2 + 24, -lp, k.base); leg(L / 2 - 6, lp, k.base); }
+  // neck and head
+  const hx = L / 2 + 12, hy = -44 + (o.headDown ? 14 : 0);
+  c.beginPath(); c.moveTo(L / 2 - 18, -31); c.lineTo(hx - 10, hy - 8); c.lineTo(hx + 8, hy + 6); c.lineTo(L / 2 + 2, -8); c.closePath(); fill(c, k.base);
+  if (k.tan) { ell(c, L / 2 - 2, -16, 7, 10); fill(c, k.light); }
+  circ(c, hx, hy, 15); fill(c, k.base);
+  ell(c, hx + 18, hy + 6, 16, 8, 0.12); fill(c, k.base);
+  if (k.tan) { ell(c, hx + 17, hy + 9, 14, 5, 0.12); fill(c, k.light); circ(c, hx + 3, hy - 9, 2.6); fill(c, k.light); }
+  if (o.mouth) {
+    ell(c, hx + 22, hy + 13, 7, 3.2, 0.12); fill(c, '#5a1d1d');
+    if (o.happy) { ell(c, hx + 20, hy + 16, 3.5, 4.5); fill(c, '#e86a7a'); }
+  }
+  circ(c, hx + 33, hy + 4, 4.2); fill(c, k.nose);
+  if (o.sleep) { c.strokeStyle = '#1a0f0a'; c.lineWidth = 2; c.beginPath(); c.arc(hx + 5, hy - 4, 3.5, 0.2, Math.PI - 0.2); c.stroke(); }
+  else {
+    circ(c, hx + 5, hy - 4, 3.3); fill(c, '#1a0f0a'); circ(c, hx + 6.2, hy - 5.2, 1.1); fill(c, '#fff');
+    if (o.angry) { c.strokeStyle = '#1a0f0a'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(hx, hy - 11); c.lineTo(hx + 10, hy - 8); c.stroke(); }
+  }
+  c.save(); c.translate(hx - 6, hy - 4);
+  c.rotate(0.35 + Math.sin(t * 6) * 0.05 + (o.earFlap ? Math.sin(t * 22) * 0.35 : 0));
+  ell(c, 0, 11, 8, 15); fill(c, k.dark); c.restore();
+  if (o.bun) {
+    rr(c, -L / 2 - 18, -18, L + 38, 24, 12); fill(c, '#eab36a');
+    c.fillStyle = '#fff3d6'; for (let i = 0; i < 7; i++) { ell(c, -L / 2 + i * (L / 6), -9 + (i % 2) * 5, 2, 1.2, 0.5); c.fill(); }
+    c.strokeStyle = '#f7d21e'; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath();
+    for (let i = 0; i <= 10; i++) { const px = -L / 2 + 6 + i * (L - 12) / 10; const py = -33 + (i % 2 ? -4 : 2); i ? c.lineTo(px, py) : c.moveTo(px, py); }
+    c.stroke();
+  }
+  c.restore();
+}
+
+// ---------- enemies (they face left, (x, y) is the ground under them) ----------
+function drawSquirrel(c, x, y, s, t, ph, o) {
+  c.save(); c.translate(x, y - Math.abs(Math.sin(t * 7 + ph)) * 6); c.scale(s, s);
+  c.fillStyle = 'rgba(0,0,0,.15)'; ell(c, 4, 2, 22, 5); c.fill();
+  c.beginPath(); c.moveTo(8, -8); c.bezierCurveTo(56, -12, 58, -78, 22, -80); c.bezierCurveTo(4, -80, 0, -60, 16, -54); c.bezierCurveTo(32, -48, 28, -22, 2, -16); c.closePath(); fill(c, '#86664b');
+  ell(c, 2, -22, 17, 23, 0.2); fill(c, '#9b7a5c');
+  ell(c, -5, -18, 8, 15, 0.2); fill(c, '#ecd8b8');
+  circ(c, -8, -48, 13); fill(c, '#9b7a5c');
+  c.beginPath(); c.moveTo(-6, -58); c.lineTo(-1, -72); c.lineTo(3, -56); fill(c, '#86664b');
+  circ(c, -14, -50, 3); fill(c, '#120a05'); circ(c, -13, -51, 1); fill(c, '#fff');
+  if (o.angry) { c.strokeStyle = '#120a05'; c.lineWidth = 2; c.beginPath(); c.moveTo(-19, -57); c.lineTo(-10, -54); c.stroke(); }
+  circ(c, -21, -45, 2.4); fill(c, '#3a2414');
+  c.fillStyle = '#fff'; c.fillRect(-20, -42, 3, 4);
+  ell(c, -17, -28, 6, 7); fill(c, '#8a5a2b'); ell(c, -17, -34, 6.5, 3); fill(c, '#5b3a1c');
+  c.restore();
+}
+function drawSquirrels(c, x, y, t, o) {
+  const n = Math.max(1, Math.ceil(3 * (o.hp ?? 1)));
+  if (n >= 3) drawSquirrel(c, x + 70, y - 8, 1.0, t, 2, o);
+  if (n >= 2) drawSquirrel(c, x - 66, y - 4, 1.0, t, 4, o);
+  drawSquirrel(c, x, y, 1.35, t, 0, o);
+}
+function drawCat(c, x, y, t, o) {
+  c.save(); c.translate(x, y); c.scale(1.35, 1.35);
+  const sw = Math.sin(t * 3);
+  c.fillStyle = 'rgba(0,0,0,.15)'; ell(c, 8, 2, 52, 7); c.fill();
+  c.strokeStyle = '#e08a3a'; c.lineWidth = 13; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(36, -12); c.quadraticCurveTo(80, -20 + sw * 10, 64 + sw * 16, -80); c.stroke();
+  ell(c, 10, -42, 42, 44); fill(c, '#e9973f');
+  c.strokeStyle = '#c46f24'; c.lineWidth = 5;
+  for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(22, -42, 26 + i * 6, -0.9, -0.2); c.stroke(); }
+  ell(c, -12, -36, 18, 28); fill(c, '#fff1dc');
+  ell(c, -24, -4, 13, 7); fill(c, '#fff1dc'); ell(c, 2, -4, 13, 7); fill(c, '#fff1dc');
+  circ(c, -10, -98, 31); fill(c, '#e9973f');
+  c.beginPath(); c.moveTo(-36, -112); c.lineTo(-34, -142); c.lineTo(-14, -124); fill(c, '#e9973f');
+  c.beginPath(); c.moveTo(2, -124); c.lineTo(18, -142); c.lineTo(20, -110); fill(c, '#e9973f');
+  c.beginPath(); c.moveTo(-31, -116); c.lineTo(-30, -134); c.lineTo(-19, -123); fill(c, '#f6b3a6');
+  c.strokeStyle = '#c46f24'; c.lineWidth = 4; c.beginPath(); c.moveTo(-16, -126); c.lineTo(-12, -112); c.moveTo(-6, -127); c.lineTo(-6, -113); c.stroke();
+  const slit = o.windup ? 1.5 : 5;
+  ell(c, -24, -100, 7, 6); fill(c, '#b8e04a'); ell(c, -24, -100, 1.6, slit); fill(c, '#111');
+  ell(c, 2, -100, 7, 6); fill(c, '#b8e04a'); ell(c, 2, -100, 1.6, slit); fill(c, '#111');
+  c.strokeStyle = '#6b3a12'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-32, -110); c.lineTo(-18, -106); c.moveTo(10, -110); c.lineTo(-4, -106); c.stroke();
+  c.beginPath(); c.moveTo(-15, -88); c.lineTo(-7, -88); c.lineTo(-11, -83); fill(c, '#e86a7a');
+  c.strokeStyle = '#5a2e10'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-11, -83); c.quadraticCurveTo(-15, -77, -20, -80); c.moveTo(-11, -83); c.quadraticCurveTo(-7, -77, -2, -80); c.stroke();
+  c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath();
+  [[-26, -86, -56, -90], [-26, -82, -56, -78], [4, -86, 30, -90], [4, -82, 30, -78]].forEach(([a, b, d, e]) => { c.moveTo(a, b); c.lineTo(d, e); }); c.stroke();
+  c.beginPath(); c.moveTo(-28, -124); c.lineTo(-24, -140); c.lineTo(-16, -130); c.lineTo(-10, -144); c.lineTo(-4, -130); c.lineTo(4, -140); c.lineTo(6, -124); c.closePath(); fill(c, '#f2b705');
+  c.restore();
+}
+function drawMailbox(c, x, y, t, o) {
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(0,0,0,.15)'; ell(c, 0, 2, 50, 7); c.fill();
+  rr(c, -10, -110, 20, 112, 5); fill(c, '#7a5230');
+  const bob = Math.sin(t * 4) * 3;
+  c.translate(0, bob);
+  c.beginPath(); c.moveTo(-64, -110); c.lineTo(-64, -190); c.arc(0, -190, 64, Math.PI, 0); c.lineTo(64, -110); c.closePath(); fill(c, '#3d6fd1');
+  rr(c, -64, -118, 128, 10, 4); fill(c, '#2c56a8');
+  const open = o.windup ? 34 : 22 + Math.sin(t * 6) * 4;
+  rr(c, -44, -170, 88, open + 20, 14); fill(c, '#14213d');
+  c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(-40 + i * 14, -170); c.lineTo(-33 + i * 14, -158); c.lineTo(-26 + i * 14, -170); c.fill(); }
+  c.fillStyle = '#f5f0e6'; rr(c, -22, -160 + open * 0.4, 30, 18, 2); c.fill(); c.strokeStyle = '#c9c1b2'; c.lineWidth = 2; c.beginPath(); c.moveTo(-22, -160 + open * 0.4); c.lineTo(-7, -150 + open * 0.4); c.lineTo(8, -160 + open * 0.4); c.stroke();
+  circ(c, -24, -214, 13); fill(c, '#fff'); circ(c, 24, -214, 13); fill(c, '#fff');
+  circ(c, -27, -212, 6); fill(c, '#111'); circ(c, 21, -212, 6); fill(c, '#111');
+  c.strokeStyle = '#14213d'; c.lineWidth = 5; c.beginPath(); c.moveTo(-40, -236); c.lineTo(-12, -226); c.moveTo(40, -236); c.lineTo(12, -226); c.stroke();
+  const fl = Math.sin(t * 9) * 0.3 - 0.2;
+  c.save(); c.translate(64, -150); c.rotate(fl); rr(c, -3, -56, 7, 58, 3); fill(c, '#a93226'); rr(c, -3, -56, 32, 20, 3); fill(c, '#d4442e'); c.restore();
+  c.restore();
+}
+function drawVacuum(c, x, y, t, o) {
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, 0, 2, 74, 8); c.fill();
+  c.strokeStyle = '#222'; c.lineWidth = 5; c.beginPath(); c.moveTo(40, -90);
+  for (let i = 1; i <= 6; i++) c.quadraticCurveTo(52 + i * 12, -90 + (i % 2 ? 40 : -10) + Math.sin(t * 3 + i) * 6, 50 + i * 16, -40 + i * 4);
+  c.stroke();
+  rr(c, 24, -340, 14, 210, 7); fill(c, '#9aa0b5');
+  rr(c, 14, -360, 34, 30, 12); fill(c, '#2b2b3a');
+  rr(c, -36, -230, 86, 190, 26); fill(c, '#7b3fa0');
+  ell(c, 8, -150, 30, 58); fill(c, '#d9d4e6');
+  c.strokeStyle = '#b5aecb'; c.lineWidth = 3; c.beginPath(); c.moveTo(-14, -180); c.quadraticCurveTo(8, -170, 30, -182); c.moveTo(-16, -130); c.quadraticCurveTo(8, -120, 32, -132); c.stroke();
+  c.fillStyle = '#fff'; c.font = '800 20px "Baloo 2", sans-serif'; c.textAlign = 'center'; c.fillText('3000', 8, -206);
+  rr(c, -78, -58, 150, 46, 20); fill(c, '#555a70');
+  const glow = o.windup ? '#ff4d3a' : '#fff27a';
+  circ(c, -52, -40, 11); fill(c, glow); circ(c, -20, -40, 11); fill(c, glow);
+  circ(c, -52, -38, 4); fill(c, '#111'); circ(c, -20, -38, 4); fill(c, '#111');
+  c.strokeStyle = '#111'; c.lineWidth = 4; c.beginPath(); c.moveTo(-64, -58); c.lineTo(-42, -50); c.moveTo(-8, -58); c.lineTo(-30, -50); c.stroke();
+  rr(c, -86, -18, 80, 14, 7); fill(c, '#2b2b3a');
+  c.strokeStyle = '#e8d34a'; c.lineWidth = 2;
+  for (let i = 0; i < 9; i++) { const bx = -82 + ((i * 9 + t * 120) % 74); c.beginPath(); c.moveTo(bx, -4); c.lineTo(bx - 3, 2); c.stroke(); }
+  circ(c, 40, -10, 12); fill(c, '#222'); circ(c, 40, -10, 4); fill(c, '#888');
+  c.restore();
+}
+
+const BOSSES = [
+  { id: 'squirrels', name: 'The Squirrel Gang', hp: 60, draw: drawSquirrels, reward: 5,
+    blurb: 'Three squirrels have taken the bird feeder.',
+    intro: 'The Squirrel Gang chatters from the fence. They want the bird feeder!',
+    attacks: [{ name: 'Acorn Barrage', dmg: 9, fx: 'acorn' }, { name: 'Tail Tickle', dmg: 7, fx: 'swipe' }, { name: 'Nut Snack', heal: 10 }] },
+  { id: 'cat', name: 'Sir Whiskers', hp: 95, draw: drawCat, reward: 8,
+    blurb: 'The giant cat from next door. Wears a crown.',
+    intro: 'Sir Whiskers yawns. "A sausage? In MY garden?"',
+    attacks: [{ name: 'Claw Swipe', dmg: 13, fx: 'swipe' }, { name: 'Mega Hiss', dmg: 7, fx: 'wave', weaken: true }, { name: 'Cat Nap', heal: 15 }] },
+  { id: 'mailbox', name: 'The Mailbox Monster', hp: 120, draw: drawMailbox, reward: 10,
+    blurb: 'It came alive. It is very, very grumpy.',
+    intro: 'The Mailbox Monster rattles its flag. Junk mail everywhere!',
+    attacks: [{ name: 'Junk Mail Storm', dmg: 11, fx: 'letters' }, { name: 'Package Slam', dmg: 16, fx: 'box' }, { name: 'Flag Flap', dmg: 9, fx: 'swipe' }] },
+  { id: 'vacuum', name: 'Sucktron 3000', hp: 150, draw: drawVacuum, reward: 15,
+    blurb: 'Every dog\'s worst enemy. The final boss.',
+    intro: 'VRRRRRRRMMMM! Sucktron 3000 roars to life!',
+    attacks: [{ name: 'Mega Suck', dmg: 15, fx: 'suck' }, { name: 'Dust Cloud', dmg: 9, fx: 'dust', blind: true }, { name: 'Cord Whip', dmg: 17, fx: 'swipe' }] },
+];
+
+// ---------- screens ----------
+let cur = 'setup';
+const canv = {};
+function show(name) {
+  cur = name;
+  ['setup', 'hub', 'academy', 'showdown', 'dash'].forEach(n => { $('#scr-' + n).hidden = n !== name; });
+  $('#homeBtn').hidden = name === 'setup' || name === 'hub';
+  updateJar();
+  requestAnimationFrame(() => {
+    Object.values(canv).forEach(c => c.fit());
+    if (name === 'hub') renderHub();
+    if (name === 'academy') { renderAc(); if (!S.introDone) acIntro(); }
+    if (name === 'showdown') { if (!F.active) renderSelect(); }
+    if (name === 'dash') { dashReset(); dashOverlay('Ready?', 'Swipe anywhere or tap the arrow buttons to steer. (On a keyboard: the arrow keys.)', 'Go!'); }
+  });
+  scrollTo(0, 0);
+}
+$('#homeBtn').onclick = () => {
+  if (F.active) { F.active = false; F.token++; $('#sdFight').hidden = true; $('#sdSelect').hidden = false; }
+  if (D.running) D.running = false;
+  show('hub');
+};
+$('#muteBtn').onclick = () => { const on = sfx.toggle(); $('#muteBtn').textContent = on ? 'Sound on' : 'Sound off'; if (on) sfx.ding(); };
+$('#muteBtn').textContent = sfx.on ? 'Sound on' : 'Sound off';
+
+// ---------- setup ----------
+let pickCoat = 'red';
+(function setup() {
+  const box = $('#coatPick');
+  Object.entries(COATS).forEach(([k, v]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn coat';
+    b.innerHTML = `<i style="background:${v.spots ? `radial-gradient(circle at 30% 40%, ${v.spots[1]} 0 22%, transparent 23%), radial-gradient(circle at 70% 65%, ${v.spots[0]} 0 20%, transparent 21%), ${v.base}` : v.tan ? `linear-gradient(${v.base} 0 55%, ${v.light} 55%)` : v.base}"></i>${v.name}`;
+    b.setAttribute('aria-pressed', k === pickCoat);
+    b.onclick = () => { pickCoat = k; box.querySelectorAll('.coat').forEach(x => x.setAttribute('aria-pressed', x === b)); sfx.bark(); };
+    box.appendChild(b);
+  });
+  canv.setup = setupCanvas($('#setupCanvas'), 500, 340);
+  $('#dogName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#startBtn').click(); });
+  $('#startBtn').onclick = () => {
+    const name = $('#dogName').value.trim() || 'Biscuit';
+    S = freshState(name.slice(0, 14), pickCoat); save(); sfx.bark(); show('hub');
+  };
+})();
+function setupDraw(now) {
+  const { ctx: c, W, H } = canv.setup, t = now / 1000;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#bfe6ff'; c.fillRect(0, 0, W, H * 0.62);
+  circ(c, 420, 70, 34); fill(c, '#ffd84a');
+  c.fillStyle = '#6cbf4a'; c.fillRect(0, H * 0.62, W, H);
+  c.fillStyle = '#5fae3e'; for (let i = 0; i < 12; i++) c.fillRect(i * 46 - 10, H * 0.62, 22, H);
+  const name = ($('#dogName').value.trim() || 'Biscuit').slice(0, 14);
+  drawDog(c, 240, 270, 1.9, pickCoat, { t, happy: true, mouth: true });
+  c.fillStyle = '#2b1b10'; c.font = '800 34px "Baloo 2", sans-serif'; c.textAlign = 'center'; c.fillText(name, 250, 60);
+}
+
+// ---------- hub ----------
+function renderHub() {
+  $('#hubTitle').textContent = `${S.name}'s world`;
+  $('#hubDay').textContent = `Day ${S.day} together`;
+  $('#sdTag').textContent = `Silly battles · ${S.beaten} of 4 bosses beaten`;
+  $('#dashTag').textContent = `Bonus game · best ${S.dashBest} treats`;
+  $('#badgeList').innerHTML = Object.entries(BADGES).map(([k, v]) => `<span class="badge ${S.badges.includes(k) ? 'got' : ''}">${v}</span>`).join('');
+  $('#factList').innerHTML = FACTS.map(f => `<li>${f}</li>`).join('');
+}
+const hubCtx = { ac: fixedCanvas($('#hubAc'), 540, 260), sd: fixedCanvas($('#hubSd'), 540, 260), dash: fixedCanvas($('#hubDash'), 540, 260) };
+function hubDraw(now) {
+  const t = now / 1000;
+  let c = hubCtx.ac;
+  c.fillStyle = '#f3dfc0'; c.fillRect(0, 0, 540, 260); c.fillStyle = '#ecd2a8'; for (let i = 0; i < 14; i++) c.fillRect(i * 40, 0, 16, 200);
+  c.fillStyle = '#c58a55'; c.fillRect(0, 200, 540, 60);
+  rr(c, 30, 110, 170, 70, 18); fill(c, '#4f7fb5'); rr(c, 30, 160, 170, 34, 10); fill(c, '#5d8fc6');
+  c.beginPath(); c.moveTo(200, 170); c.lineTo(290, 232); c.lineTo(290, 240); c.lineTo(200, 180); fill(c, '#7a9a4a');
+  rr(c, 430, 208, 64, 22, 8); fill(c, '#d4442e');
+  drawDog(c, 360, 228, 1.1, S.coat, { t, happy: true, mouth: true });
+  c = hubCtx.sd;
+  c.fillStyle = '#9ad8ff'; c.fillRect(0, 0, 540, 260); c.fillStyle = '#e8c48a'; c.fillRect(0, 110, 540, 70);
+  c.fillStyle = '#d2a96c'; for (let i = 0; i < 20; i++) c.fillRect(i * 30, 110, 3, 70);
+  c.fillStyle = '#6cbf4a'; c.fillRect(0, 175, 540, 85);
+  drawDog(c, 150, 230, 1.15, S.coat, { t, angry: true, mouth: true, earFlap: true, len: 90 + Math.sin(t * 2) * 20 + 20 });
+  c.save(); c.translate(400, 230); c.scale(0.55, 0.55); drawCat(c, 0, 0, t, {}); c.restore();
+  c = hubCtx.dash;
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 14; x++) { c.fillStyle = (x + y) % 2 ? '#7cc457' : '#73bb4e'; c.fillRect(x * 40, y * 40, 40, 40); }
+  const pts = []; for (let i = 0; i < 9; i++) pts.push({ x: 380 - i * 32, y: 130 + Math.sin(t * 2 + i * 0.7) * 34 });
+  drawLongDog(c, pts, 36, S.coat, t);
+  drawTree(c, 470, 60, 36); drawTree(c, 70, 210, 36); drawBone(c, 470, 180, 36, t, false);
+}
+
+$('#goAcademy').onclick = () => show('academy');
+$('#goShowdown').onclick = () => { $('#sdFight').hidden = true; $('#sdSelect').hidden = false; show('showdown'); };
+$('#goDash').onclick = () => show('dash');
+$('#resetBtn').onclick = async () => {
+  const i = await modal({ title: 'Start over?', html: `<p>This says goodbye to ${N()} and all their progress, badges and treats. You'll pick a new dog.</p>`, choices: [{ label: 'Keep ' + N(), cls: 'green' }, { label: 'Start over with a new dog', cls: 'ghost' }] });
+  if (i === 1) { S = null; store.set('ldg-state', null); show('setup'); }
+};
+
+// ---------- academy ----------
+canv.ac = setupCanvas($('#acCanvas'), 800, 360);
+const ac = { dog: { x: 460, tx: 460, facing: 1, mode: 'idle', until: 0, sym: '' }, night: 0, nightTarget: 0, busy: false };
+function acSet(mode, dur, tx, sym = '') { const d = ac.dog; d.mode = mode; d.until = performance.now() + dur; if (tx != null) d.tx = tx; d.sym = sym; }
+const FLOOR = 340;
+function acDraw(now, dt) {
+  const { ctx: c, W } = canv.ac, t = now / 1000, d = ac.dog;
+  if (d.mode !== 'idle' && now > d.until) { d.mode = 'idle'; d.tx = 460; }
+  if (d.mode === 'walk' && now > d.until - 1600) d.tx = 470;
+  if (d.mode === 'idle' && Math.abs(d.x - d.tx) < 2 && Math.random() < dt * 0.35) d.tx = rand(380, 640);
+  const dx = d.tx - d.x, speed = d.mode === 'walk' ? 260 : 90;
+  const moving = Math.abs(dx) > 2 && d.mode !== 'couch' && d.mode !== 'sleep';
+  if (moving) { d.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt); d.facing = Math.sign(dx); }
+  ac.night += (ac.nightTarget - ac.night) * Math.min(1, dt * 3);
+
+  c.fillStyle = '#f3dfc0'; c.fillRect(0, 0, W, 300);
+  c.fillStyle = '#ecd2a8'; for (let i = 0; i < 21; i++) c.fillRect(i * 40, 0, 16, 300);
+  c.fillStyle = '#a86d43'; c.fillRect(0, 292, W, 12);
+  c.fillStyle = '#c58a55'; c.fillRect(0, 304, W, 56);
+  c.strokeStyle = '#ad7444'; c.lineWidth = 2; for (let i = 0; i < 10; i++) { c.beginPath(); c.moveTo(i * 90 + 30, 304); c.lineTo(i * 90 - 10, 360); c.stroke(); }
+  // window
+  rr(c, 520, 40, 170, 140, 8); fill(c, '#fff');
+  const sky = ac.night > 0.5 ? '#26326a' : '#9fd8ff';
+  c.fillStyle = sky; c.fillRect(530, 50, 150, 120);
+  if (ac.night > 0.5) { circ(c, 640, 85, 18); fill(c, '#fff6c8'); circ(c, 648, 80, 15); fill(c, sky); c.fillStyle = '#fff'; [[560, 70], [590, 120], [660, 140], [610, 64]].forEach(([a, b]) => c.fillRect(a, b, 3, 3)); }
+  else { circ(c, 640, 90, 20); fill(c, '#ffd84a'); ell(c, 570, 120, 26, 10); fill(c, '#fff'); }
+  c.fillStyle = '#fff'; c.fillRect(602, 50, 6, 120); c.fillRect(530, 107, 150, 6);
+  // picture
+  rr(c, 320, 60, 120, 84, 6); fill(c, '#8a4b22'); c.fillStyle = '#fbeed2'; c.fillRect(330, 70, 100, 64);
+  drawBone(c, 380, 102, 60, 0, false);
+  // couch
+  rr(c, 30, 140, 230, 100, 22); fill(c, '#4f7fb5');
+  rr(c, 30, 205, 230, 45, 12); fill(c, '#5d8fc6');
+  rr(c, 16, 175, 34, 80, 14); fill(c, '#456fa1'); rr(c, 240, 175, 34, 80, 14); fill(c, '#456fa1');
+  c.fillStyle = '#5a3a20'; c.fillRect(40, 252, 10, 44); c.fillRect(240, 252, 10, 44);
+  if (S.ramp) {
+    c.beginPath(); c.moveTo(262, 206); c.lineTo(390, 330); c.lineTo(390, 340); c.lineTo(262, 222); fill(c, '#8d6234');
+    c.beginPath(); c.moveTo(262, 200); c.lineTo(392, 326); c.lineTo(392, 332); c.lineTo(262, 208); fill(c, '#7a9a4a');
+  }
+  // bed
+  ell(c, 560, 338, 70, 16); fill(c, '#7b5aa6'); ell(c, 560, 332, 56, 10); fill(c, '#a888cf');
+  // bowl
+  c.beginPath(); c.moveTo(690, 316); c.lineTo(770, 316); c.lineTo(760, 342); c.lineTo(700, 342); fill(c, '#d4442e');
+  if (S.stats.full < 70 || d.mode === 'eat') { ell(c, 730, 316, 38, 6); fill(c, '#8a4b22'); }
+  c.fillStyle = '#fff'; c.font = '800 13px "Nunito", sans-serif'; c.textAlign = 'center'; c.fillText(S.name.toUpperCase().slice(0, 10), 730, 334);
+  // rope toy
+  if (d.mode !== 'play') { c.strokeStyle = '#e04f6a'; c.lineWidth = 7; c.beginPath(); c.moveTo(150, 330); c.quadraticCurveTo(180, 318, 210, 332); c.stroke(); circ(c, 148, 330, 7); fill(c, '#f2f2f2'); circ(c, 212, 332, 7); fill(c, '#f2f2f2'); }
+
+  // dog
+  const o = { t, facing: d.facing, walk: moving };
+  let x = d.x, y = FLOOR - 13;
+  if (d.mode === 'couch') { x = 150; y = 216; o.facing = 1; o.walk = false; }
+  if (d.mode === 'sleep') { x = 560; y = 326; o.sleep = true; o.lying = true; o.walk = false; }
+  if (d.mode === 'eat' && !moving) { o.headDown = true; o.mouth = Math.sin(t * 16) > 0; o.facing = 1; }
+  if (d.mode === 'happy' || d.mode === 'play') { o.happy = true; o.mouth = true; }
+  if (d.mode === 'happy') y -= Math.abs(Math.sin(t * 9)) * 22;
+  if (d.mode === 'walk') o.earFlap = true;
+  if (d.mode === 'train') { o.facing = -1; }
+  if (d.mode === 'play') { x += Math.sin(t * 18) * 4; o.facing = 1; o.earFlap = true; }
+  drawDog(c, x, y, 0.95, S.coat, o);
+  if (d.mode === 'play') {
+    const sx = x + 0.95 * (90 / 2 + 34), sy = y - 0.95 * 32;
+    c.strokeStyle = '#e04f6a'; c.lineWidth = 7; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + 50, sy + 20 + Math.sin(t * 18) * 10, sx + 100, sy - 10); c.stroke();
+    circ(c, sx + 102, sy - 10, 8); fill(c, '#f2f2f2');
+    rr(c, sx + 104, sy - 24, 26, 22, 10); fill(c, '#f1b98d');
+  }
+  if (d.mode === 'sleep') { c.fillStyle = '#5a4bb0'; c.font = '800 24px "Baloo 2", sans-serif'; c.textAlign = 'left'; for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; c.globalAlpha = 1 - p; c.fillText('z', 600 + p * 40, 290 - p * 70); } c.globalAlpha = 1; }
+  if (d.sym && d.mode !== 'idle') { c.fillStyle = d.sym === '!' ? '#3f9a2c' : '#d4442e'; c.font = '800 40px "Baloo 2", sans-serif'; c.textAlign = 'center'; c.fillText(d.sym, x, y - 80 - Math.sin(t * 6) * 4); }
+  if (ac.night > 0.02) { c.fillStyle = `rgba(20,24,60,${ac.night * 0.45})`; c.fillRect(0, 0, W, 360); }
+}
+
+function mood() {
+  const s = S.stats, n = S.name;
+  if (s.health < 40) return `${n}'s back is sore. Be gentle: no jumping, and lots of rest.`;
+  if (s.full < 25) return `${n} is hungry and keeps looking at the food bowl.`;
+  if (s.energy < 25) return `${n} is yawning. A nap would help.`;
+  if (S.weight > IDEAL[1]) return `${n} is getting chubby. Smaller meals and more walks.`;
+  if (s.happy < 35) return `${n} is bored. Time to play!`;
+  if (s.fit < 20) return `${n} has lots of wiggles to walk off. Go for a walk!`;
+  if (S.weight < IDEAL[0]) return `${n} is a bit skinny. Give proper meals.`;
+  return `${n} is happy and wagging.`;
+}
+function renderAc() {
+  $('#acDay').textContent = `Day ${S.day}`;
+  $('#acPips').innerHTML = `<span>${S.actions} ${S.actions === 1 ? 'action' : 'actions'} left today</span>` + [0, 1, 2].map(i => `<i class="pip ${i < S.actions ? '' : 'used'}"></i>`).join('');
+  $('#acMood').textContent = mood();
+  $('#acStatsTitle').textContent = `How is ${S.name}?`;
+  $('#acStats').innerHTML = Object.keys(STAT_NAMES).map(k => {
+    const v = Math.round(S.stats[k]), cls = v < 30 ? 'low' : v < 55 ? 'mid' : '';
+    return `<div class="stat"><div class="row"><span>${STAT_NAMES[k]}</span><span>${v} / 100</span></div><div class="bar"><i class="${cls}" style="width:${v}%"></i></div><div class="hint">${STAT_HINTS[k]}</div></div>`;
+  }).join('');
+  const pos = kg => ((kg - 6) / 7) * 100;
+  const ideal = $('#acScale .ideal'); ideal.style.left = pos(IDEAL[0]) + '%'; ideal.style.width = (pos(IDEAL[1]) - pos(IDEAL[0])) + '%';
+  $('#acScale .mark').style.left = clamp(pos(S.weight), 0, 100) + '%';
+  $('#acKg').textContent = S.weight.toFixed(1) + ' kg';
+  $('#acTricks').innerHTML = TRICKS.map(t => `<span class="trick ${learned(t.id) ? 'got' : ''}">${t.name} ${learned(t.id) ? '✓' : '●'.repeat(S.tricks[t.id]) + '○'.repeat(3 - S.tricks[t.id])}</span>`).join('');
+  const out = S.actions <= 0;
+  const acts = [
+    ['feed', 'Feed', 'Fill the bowl'], ['walk', 'Walk', 'Fitness up'], ['play', 'Play', 'Tug, fetch, dig'],
+    ['train', 'Train', 'Teach a trick'], ['nap', 'Nap', 'Energy up'],
+  ];
+  if (!S.ramp) acts.push(['ramp', 'Build a ramp', 'For the couch']);
+  $('#acActions').innerHTML = acts.map(([k, l, s]) => `<button class="btn" type="button" data-a="${k}" ${out ? 'disabled' : ''}>${l}<small>${s}</small></button>`).join('')
+    + `<button class="btn ${out ? 'primary' : 'ghost'}" type="button" data-a="sleep">Bedtime<small>Start the next day</small></button>`;
+  $('#acActions').querySelectorAll('button').forEach(b => b.onclick = () => acAction(b.dataset.a));
+  updateJar();
+}
+
+function apply(fx) {
+  const parts = [];
+  for (const [k, v] of Object.entries(fx)) {
+    if (k === 'weight') { S.weight = clamp(+(S.weight + v).toFixed(2), 5.5, 13.5); continue; }
+    const before = S.stats[k]; S.stats[k] = clamp(before + v, 0, 100);
+    const d = Math.round(S.stats[k] - before); if (d) parts.push(`${d > 0 ? '+' : ''}${d} ${STAT_NAMES[k]}`);
+  }
+  if (S.stats.fit >= 80) award('fitpup');
+  return parts.join(', ');
+}
+function spend() { S.actions = Math.max(0, S.actions - 1); }
+
+async function acIntro() {
+  S.introDone = true; save();
+  await modal({ title: `Welcome home, ${S.name}!`, html: `<p>You're in charge of ${N()} now. Each day you get <b>3 actions</b>: feeding, walks, play, training and naps. Then it's bedtime.</p><p class="tip"><b>The most important wiener dog rule:</b> their back is long and their legs are short, so protect that back. No jumping off furniture, a healthy weight, and lift them with two hands.</p><p>Every morning something happens. Make good choices to earn badges and make ${N()} stronger for the Showdown.</p>`, choices: [{ label: "Let's go!", cls: 'primary' }] });
+  sfx.bark(); acSet('happy', 1500);
+}
+
+async function acAction(kind) {
+  if (ac.busy) return;
+  if (kind !== 'sleep' && S.actions <= 0) { toast(`No actions left. Put ${S.name} to bed.`); return; }
+  ac.busy = true;
+  try { await ACTIONS[kind](); } finally { ac.busy = false; save(); renderAc(); }
+}
+const ACTIONS = {
+  async feed() {
+    if (S.stats.full >= 85) {
+      await modal({ title: 'Not hungry', html: `<p>${N()} is giving you sad puppy eyes, but their tummy is already full.</p><p class="tip"><b>Real dog tip:</b> Dachshunds beg even when they're full. They're experts at sad eyes! Stick to meal times.</p>`, choices: [{ label: 'Okay' }] });
+      return;
+    }
+    const i = await modal({ title: 'Dinner time', html: `<p>How much food will you give ${N()}?</p>`, choices: [
+      { label: 'A small scoop', sub: 'A little snack' }, { label: 'Just right', sub: 'The amount it says on the food bag' },
+      { label: 'A GIANT bowl!', sub: 'Mountains of kibble' }, { label: 'Not now', cls: 'ghost' }] });
+    if (i === 3) return;
+    spend(); acSet('eat', 2600, 650); sfx.chomp(); award('firstmeal');
+    if (i === 0) toast(apply({ full: 15, happy: 2, weight: -0.05 }));
+    if (i === 1) toast(apply({ full: 40, happy: 8 }) + '. Perfect portion!');
+    if (i === 2) {
+      const r = apply({ full: 55, happy: 6, weight: 0.45 });
+      await wait(900);
+      await modal({ title: 'Whoa, that was a lot', html: `<p>${N()} ate the whole mountain and now looks like a little sausage balloon.</p><p class="tip oops"><b>Real dog tip:</b> Wiener dogs get chubby very easily, and extra weight pushes on their long back. Use the amount on the food bag, and count treats too.</p><p class="effects">${r}, +0.45 kg</p>`, choices: [{ label: 'Got it' }] });
+    }
+  },
+  async walk() {
+    if (S.stats.energy < 20) { toast(`${S.name} is too tired for a walk. Try a nap first.`); return; }
+    spend(); acSet('walk', 3600, 950); sfx.bark();
+    const r = apply({ energy: -25, fit: 12, happy: 10, full: -10, weight: -0.15 });
+    await wait(1200);
+    toast(r + '. ' + pick(['They sniffed every single tree.', 'They barked at a leaf. Very brave.', 'They met a big dog and acted like a big dog.', 'Two short walks a day keeps a wiener dog fit.']));
+  },
+  async play() {
+    if (S.stats.energy < 12) { toast(`${S.name} is too sleepy to play. Nap time?`); return; }
+    const i = await modal({ title: 'Play time', html: `<p>What will you play with ${N()}?</p>`, choices: [
+      { label: 'Tug of war', sub: 'With the rope toy' }, { label: 'Fetch', sub: 'Along the floor, not too far' },
+      { label: 'The dig box', sub: 'A sandbox full of hidden toys' }, { label: 'Not now', cls: 'ghost' }] });
+    if (i === 3) return;
+    spend(); sfx.bark();
+    if (i === 0) { acSet('play', 2600); toast(apply({ happy: 18, energy: -12 })); }
+    if (i === 1) { acSet('walk', 2400, 760); toast(apply({ happy: 14, fit: 5, energy: -15 })); }
+    if (i === 2) {
+      acSet('happy', 2400); const r = apply({ happy: 22, energy: -10 }); award('digger');
+      await modal({ title: 'Dig dig dig!', html: `<p>${N()} digs like a tiny bulldozer and finds every toy.</p><p class="tip"><b>Real dog tip:</b> Dachshunds were bred to dig badgers out of their burrows. A dig box gives them a place to dig that isn't the garden.</p><p class="effects">${r}</p>`, choices: [{ label: 'Nice!' }] });
+    }
+  },
+  async nap() { spend(); acSet('sleep', 3200); toast(apply({ energy: 30, happy: 3 })); },
+  async ramp() {
+    const i = await modal({ title: 'Build a couch ramp?', html: `<p>${N()} loves the couch, but jumping down from it jolts that long back.</p><p class="tip"><b>Real dog tip:</b> Lots of dachshund owners put ramps by the couch and the bed. Jumping off furniture is one of the most common ways they hurt their backs.</p>`, choices: [{ label: 'Build it', cls: 'primary', sub: 'Uses one action' }, { label: 'Not now', cls: 'ghost' }] });
+    if (i !== 0) return;
+    spend(); S.ramp = true; award('ramp'); acSet('couch', 1800); sfx.ding(); toast(apply({ health: 10, happy: 5 }));
+  },
+  async train() {
+    if (S.stats.energy < 15) { toast(`${S.name} is too tired to learn. Try a nap.`); return; }
+    const choices = TRICKS.map(t => {
+      const got = learned(t.id), locked = t.needs && !learned(t.needs);
+      return { label: t.name, sub: got ? 'Learned! Unlocked ' + t.move : locked ? 'Learn Down first' : `${S.tricks[t.id]} of 3 lessons · unlocks ${t.move}`, disabled: got || locked };
+    });
+    choices.push({ label: 'Not now', cls: 'ghost' });
+    const i = await modal({ title: 'Training time', html: `<p>Which trick will you teach ${N()}?</p>`, choices });
+    if (i === TRICKS.length) return;
+    spend(); apply({ energy: -10 });
+    await trainingGame(TRICKS[i]);
+  },
+  async sleep() {
+    const i = await modal({ title: 'Bedtime?', html: `<p>${N()} will sleep and a new day starts.${S.actions > 0 ? ` You still have ${S.actions} ${S.actions === 1 ? 'action' : 'actions'} left.` : ''}</p>`, choices: [{ label: 'Good night', cls: 'primary' }, { label: 'Not yet', cls: 'ghost' }] });
+    if (i !== 0) return;
+    acSet('sleep', 2600); ac.nightTarget = 1;
+    await wait(2200);
+    const notes = [];
+    if (S.stats.full < 20) { apply({ happy: -15 }); notes.push(`${S.name} went to bed hungry and is grumpy.`); }
+    if (S.weight > IDEAL[1]) { apply({ health: -4 }); notes.push('Extra weight is pushing on that long back.'); }
+    else if (S.stats.health < 100) apply({ health: 4 });
+    if (S.weight >= IDEAL[0] && S.weight <= IDEAL[1]) { S.weightDays++; if (S.weightDays >= 3) award('weight'); } else S.weightDays = 0;
+    apply({ full: -35, energy: 60, happy: -8, fit: -4 });
+    S.day++; S.actions = 3; ac.nightTarget = 0; save(); renderAc();
+    if (S.day >= 8) award('week');
+    if (notes.length) toast(notes.join(' '));
+    await wait(700);
+    await morningEvent();
+  },
+};
+
+function trainingGame(t) {
+  return new Promise(res => {
+    let tries = 3;
+    const cmd = t.cmd, n = N();
+    $('#mTitle').textContent = 'Teach ' + t.name;
+    $('#mBody').innerHTML = `<p class="tip"><b>How real trainers do it:</b> ${t.how}</p>
+      <label class="check"><input type="checkbox" id="useTreat" ${S.jar > 0 ? 'checked' : 'disabled'}> Use a treat from the jar (<span id="trJar">${S.jar}</span> left). It makes the green zone bigger.</label>
+      <p>Say the command, then reward when the needle is in the green: that's the moment ${n} is paying attention.</p>
+      <div class="meter" id="trMeter"><div class="zone"><div class="perfect"></div></div><div class="needle"></div><span class="meter-hint">Attention</span></div>
+      <p class="trmsg" id="trMsg">3 tries this lesson. Lesson ${S.tricks[t.id] + 1} of 3.</p>`;
+    const box = $('#mChoices'); box.innerHTML = '';
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary'; go.textContent = `Say "${cmd}"`;
+    const done = document.createElement('button'); done.type = 'button'; done.className = 'btn ghost'; done.textContent = 'Finish the lesson';
+    box.append(go, done); $('#modal').hidden = false; go.focus();
+    $('#trMeter').querySelector('.needle').style.left = '0%';
+    $('#trMeter').querySelector('.zone').style.width = '0';
+    let running = false;
+    const finish = () => { $('#modal').hidden = true; currentPress = null; res(); };
+    done.onclick = () => { if (!running) finish(); };
+    go.onclick = async () => {
+      if (running) { if (currentPress) currentPress(); return; }
+      running = true; done.disabled = true; go.textContent = 'Reward now!';
+      const useT = $('#useTreat').checked && S.jar > 0;
+      if (useT) { S.jar--; updateJar(); $('#trJar').textContent = S.jar; if (!S.jar) { $('#useTreat').checked = false; $('#useTreat').disabled = true; } }
+      acSet('train', 3000, null, '?');
+      const zone = 0.14 + S.stats.happy / 1000 + (useT ? 0.12 : 0) + (S.stats.energy < 30 ? -0.04 : 0);
+      const q = await runMeter($('#trMeter'), { zone, center: rand(0.3, 0.7), speed: 1.25 });
+      tries--; running = false; go.textContent = `Say "${cmd}"`; done.disabled = false;
+      const msg = $('#trMsg');
+      if (q !== 'miss') {
+        S.tricks[t.id] = Math.min(3, S.tricks[t.id] + 1); apply({ happy: 4 }); sfx.ding(); acSet('happy', 1400, null, '!');
+        if (learned(t.id)) {
+          award(t.id); save(); renderAc();
+          msg.innerHTML = `${n} learned <b>${t.name}</b>! New Showdown move: <b>${t.move}</b>.`;
+          go.hidden = true; done.textContent = 'Hooray!'; done.className = 'btn green'; done.focus(); return;
+        }
+        msg.innerHTML = `${q === 'perfect' ? 'Perfect timing!' : 'Good job!'} ${n} did it. Lesson ${S.tricks[t.id]} of 3 done.` + (tries ? ` Keep going?` : '');
+      } else {
+        sfx.bonk();
+        msg.textContent = pick([`${S.name} sniffed the carpet instead. Stubborn!`, `${S.name} looked at you, then lay down and rolled the wrong way.`, `Too late! ${S.name} was watching a fly.`, `${S.name} barked at you. That's not the trick.`]);
+      }
+      save(); renderAc();
+      if (!tries) { go.hidden = true; msg.innerHTML += ' <br>That was the last try for today. Dachshunds learn best in short, happy lessons.'; done.focus(); }
+    };
+  });
+}
+
+const EVENTS = [
+  { id: 'couch', title: 'Couch launch!', text: '{n} is on the couch and spots a toy on the floor. They wiggle, ready to JUMP!', choices: [
+    { label: 'Let them jump', good: false, fx: { health: -20 }, tip: 'Ouch! Jumping off furniture is one of the most common ways wiener dogs hurt their backs. Long back plus short legs means a hard landing.' },
+    { label: 'Lift them down with two hands', sub: 'One under the chest, one under the bottom', good: true, fx: { health: 4, happy: 5 }, tip: 'Perfect. Supporting both ends keeps that long back straight.' },
+    { label: 'Point to the ramp', needs: 'ramp', good: true, fx: { health: 6, happy: 8 }, tip: 'The best answer! With a ramp, they can get down safely all by themselves.' }] },
+  { id: 'pickup', title: 'Cuddle time', text: 'Your friend wants to pick {n} up. How should they do it?', choices: [
+    { label: 'Under the front legs, like a baby', good: false, fx: { health: -12 }, tip: 'That leaves the back end dangling and bends the spine. Always support both ends.' },
+    { label: 'One hand under the chest, one under the back legs', good: true, fx: { health: 3, happy: 8 }, tip: 'Yes! Keep the back flat, like carrying a loaf of bread.' }] },
+  { id: 'chocolate', title: 'Uh oh, chocolate!', text: 'Somebody dropped a piece of chocolate and {n} is sniffing it.', choices: [
+    { label: 'Let them have a tiny bite', good: false, fx: { health: -25, happy: -5 }, tip: 'Chocolate is poisonous to dogs, even a little. If a dog eats some, tell a grown-up straight away and call the vet. Grapes, raisins and onions are dangerous too.' },
+    { label: 'Say "Leave it!" and pick it up', good: true, fx: { health: 2, happy: 2 }, tip: 'Great. Chocolate, grapes, raisins and onions are all dangerous for dogs.' }] },
+  { id: 'stairs', title: 'The big stairs', text: '{n} wants to follow you upstairs. There are lots of steps.', choices: [
+    { label: 'Let them race up and down', good: false, fx: { health: -10, fit: 3 }, tip: 'Lots of stairs are hard on a long back. Many owners put a baby gate at the bottom.' },
+    { label: 'Carry them, and use a gate', good: true, fx: { health: 4 }, tip: 'Good thinking. A gate stops stair sprints when nobody\'s watching.' }] },
+  { id: 'dig', title: 'Holes in the garden', text: '{n} has dug three holes in the flower bed. Mud everywhere!', choices: [
+    { label: 'Shout at them', good: false, fx: { happy: -15 }, tip: 'Digging is in their blood: they were bred to dig out badgers. Shouting just scares them. Give them a place where digging is allowed.' },
+    { label: 'Give them a dig box of their own', good: true, fx: { happy: 12 }, tip: 'Perfect. Bury toys in a sandbox and they\'ll dig there instead.' }] },
+  { id: 'doorbell', title: 'DING DONG!', text: 'The doorbell rings and {n} barks like a dog ten times bigger.', choices: [
+    { label: 'Shout "QUIET!"', good: false, fx: { happy: -8 }, tip: 'To a dog, shouting sounds like you\'re barking too! It usually makes it worse.' },
+    { label: 'Wait for a quiet moment, then give a treat', good: true, fx: { happy: 6 }, tip: 'Yes. Reward the quiet, and they learn that quiet gets treats.' }] },
+  { id: 'beg', title: 'Dinner table begging', text: 'You\'re eating dinner. {n} is doing the saddest face ever.', choices: [
+    { label: 'Share some of your food', good: false, fx: { happy: 5, weight: 0.3 }, tip: 'People food adds up fast for a small dog, and some of it is unsafe. Extra weight hurts their back.' },
+    { label: 'Give them a chew toy in their bed', good: true, fx: { happy: 4 }, tip: 'Nice. A chew keeps them busy without the extra calories.' }] },
+  { id: 'cold', title: 'Snowy morning', text: 'There\'s snow outside! {n} has short hair and a tummy very close to the ground.', choices: [
+    { label: 'A long walk, no coat', good: false, fx: { health: -6, happy: -6 }, tip: 'Short-haired dachshunds get cold fast, and their tummy almost touches the snow.' },
+    { label: 'A short walk in a dog coat', good: true, fx: { happy: 6, fit: 4 }, tip: 'Good choice. A coat and a shorter walk keep them warm.' }] },
+  { id: 'alone', title: 'Time for school', text: 'You have to leave for school. {n} is watching you put your shoes on.', choices: [
+    { label: 'A huge dramatic goodbye', good: false, fx: { happy: -10 }, tip: 'A big fuss makes leaving feel like a big deal. Dachshunds can get lonely and anxious.' },
+    { label: 'A calm goodbye and a puzzle toy', good: true, fx: { happy: 6 }, tip: 'Yes. Calm goodbyes and something to do help them relax while you\'re out.' }] },
+  { id: 'nails', title: 'Click, click, click', text: '{n}\'s nails are clicking on the floor.', choices: [
+    { label: 'Ignore it', good: false, fx: { health: -6 }, tip: 'Long nails change how a dog stands and walks, which can hurt their back and feet.' },
+    { label: 'Ask a grown-up to trim them, or go to the vet', good: true, fx: { health: 4 }, tip: 'Good. Most dogs need a nail trim every few weeks.' }] },
+  { id: 'teeth', title: 'Stinky breath', text: '{n} yawns in your face. Phew!', choices: [
+    { label: 'Use your own toothpaste', good: false, fx: { health: -8 }, tip: 'Never use people toothpaste: some contains xylitol, which is poisonous to dogs. Use dog toothpaste.' },
+    { label: 'Brush with dog toothpaste', good: true, fx: { health: 4 }, tip: 'Great. Small dogs often get teeth problems, so brushing a few times a week really helps.' }] },
+  { id: 'squirrel', title: 'SQUIRREL!', text: 'On your walk, {n} sees a squirrel and pulls on the lead like a rocket.', choices: [
+    { label: 'Yank them back by the collar', good: false, fx: { health: -8 }, tip: 'Yanking a collar strains the neck and back. Many owners use a harness for dachshunds.' },
+    { label: 'Stand still and wait, in a harness', good: true, fx: { health: 3, fit: 3 }, tip: 'Yes. A harness is gentler on the neck and back, and standing still teaches them pulling doesn\'t work.' }] },
+];
+async function morningEvent() {
+  const pool = EVENTS.filter(e => !S.recent.includes(e.id));
+  const e = pick(pool.length ? pool : EVENTS);
+  S.recent = [e.id, ...S.recent].slice(0, 6);
+  if (e.id === 'couch') acSet('couch', 4000);
+  const opts = e.choices.filter(c => !c.needs || S[c.needs]);
+  const i = await modal({ title: `Day ${S.day}: ${e.title}`, html: `<p>${e.text.replace('{n}', N())}</p>`, choices: opts.map(c => ({ label: c.label, sub: c.sub })) });
+  const ch = opts[i];
+  const r = apply(ch.fx);
+  if (ch.good) { S.good++; sfx.ding(); acSet('happy', 1500); if (S.good >= 5) award('backhero'); } else sfx.bonk();
+  if (e.id === 'couch') { ac.dog.mode = 'idle'; ac.dog.x = ch.needs ? 400 : 290; }
+  save(); renderAc();
+  await modal({ title: ch.good ? 'Great choice!' : 'Oops!', html: `<p class="tip ${ch.good ? '' : 'oops'}"><b>Real dog tip:</b> ${ch.tip}</p>${r ? `<p class="effects">${r}</p>` : ''}`, choices: [{ label: 'Next', cls: 'primary' }] });
+}
+
+// ---------- showdown ----------
+canv.sd = setupCanvas($('#sdCanvas'), 800, 420, { room: () => $('#sdFight').clientWidth, maxH: () => innerHeight - $('.topbar').offsetHeight - 300 });
+// On a tablet the whole yard is the button: a tap stops the needle or dodges.
+$('.arena-wrap').addEventListener('pointerdown', e => { if (currentPress) { e.preventDefault(); currentPress(); } });
+const F = { active: false, token: 0, fx: [] };
+function battleStats() {
+  const s = S.stats, nLearned = TRICKS.filter(t => learned(t.id)).length;
+  const over = S.weight > IDEAL[1], sleepy = s.energy < 30;
+  return {
+    hp: Math.round(70 + s.fit * 0.5 + s.health * 0.3),
+    power: 1 + nLearned * 0.1 + s.happy / 500,
+    dodge: Math.max(260, Math.round(420 + s.fit * 1.6 - (over ? 150 : 0) - (sleepy ? 80 : 0))),
+    over, sleepy, nLearned,
+  };
+}
+const MOVES = [
+  { id: 'tail', name: 'Tail Whip', desc: 'Spin and smack', dmg: [9, 12], kind: 'hit' },
+  { id: 'bark', name: 'Bark Blast', desc: 'Shockwave. May stun', dmg: [6, 9], kind: 'bark' },
+  { id: 'stretch', name: 'S-t-r-e-t-c-h', desc: 'Get longer. Next hit stronger', kind: 'stretch' },
+  { id: 'paw', name: 'Paw Punch', need: 'shake', desc: 'A big wallop', dmg: [13, 16], kind: 'hit' },
+  { id: 'sit', name: 'Sit & Stay', need: 'sit', desc: 'Brace: halves the next hit', kind: 'guard' },
+  { id: 'down', name: 'Play Dead', need: 'down', desc: 'Trick them into skipping a turn', kind: 'trick' },
+  { id: 'roll', name: 'Belly Roll', need: 'roll', desc: 'Roll to heal 18 HP', kind: 'heal' },
+  { id: 'hotdog', name: 'HOT DOG MODE', desc: 'Needs full Hype', dmg: [34, 40], kind: 'super' },
+];
+function renderSelect() {
+  const st = battleStats();
+  $('#sdStats').innerHTML = `<h3 style="font-size:22px">${N()}'s battle form</h3>
+    <p class="stat hint" style="margin:4px 0 8px">These come from the Academy. Take good care of ${N()} and they go up.</p>
+    <div class="bstat"><span>Health points<small>From Fitness and Back &amp; health</small></span><b>${st.hp}</b></div>
+    <div class="bstat"><span>Bite power<small>From tricks learned and Happiness</small></span><b>×${st.power.toFixed(2)}</b></div>
+    <div class="bstat"><span>Dodge time<small>From Fitness, weight and Energy</small></span><b>${(st.dodge / 1000).toFixed(2)} s</b></div>
+    <div class="bstat"><span>Special moves<small>One for each trick learned</small></span><b>${st.nLearned} of 4</b></div>
+    ${st.over ? `<p class="warnline">Too chubby: ${N()} waddles and dodges slower. Smaller meals, more walks!</p>` : ''}
+    ${st.sleepy ? `<p class="warnline">Sleepy: low Energy makes dodging slower. Try a nap.</p>` : ''}`;
+  const list = $('#bossList'); list.innerHTML = '';
+  BOSSES.forEach((b, i) => {
+    const locked = i > S.beaten, beaten = i < S.beaten;
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'card btn boss' + (locked ? ' locked' : ''); el.disabled = locked;
+    el.innerHTML = `<canvas width="240" height="170"></canvas><h3>${b.name}</h3><p>${locked ? 'Beat the boss before to unlock.' : b.blurb}</p>${beaten ? '<span class="beaten">Beaten! Fight again for treats</span>' : `<span class="tag">${b.hp} HP · win ${b.reward} treats</span>`}`;
+    el.onclick = () => startFight(i);
+    list.appendChild(el);
+    const c = fixedCanvas(el.querySelector('canvas'), 240, 170);
+    c.save(); c.translate(120, 160); c.scale(b.id === 'vacuum' ? 0.4 : b.id === 'squirrels' ? 0.75 : 0.55, b.id === 'vacuum' ? 0.4 : b.id === 'squirrels' ? 0.75 : 0.55); b.draw(c, 0, 0, 0.3, { hp: 1 }); c.restore();
+  });
+}
+function log(s) { $('#sdLog').textContent = s; }
+function renderHud() {
+  $('#pName').textContent = S.name; $('#eName').textContent = F.boss.name;
+  $('#pHp').style.width = (F.php / F.pmax * 100) + '%'; $('#eHp').style.width = (F.ehp / F.emax * 100) + '%';
+  $('#pHp').style.background = F.php / F.pmax < 0.3 ? 'var(--bad)' : ''; $('#eHp').style.background = F.ehp / F.emax < 0.3 ? 'var(--bad)' : '';
+  $('#pHpNum').textContent = `${Math.max(0, Math.round(F.php))} / ${F.pmax} HP`; $('#eHpNum').textContent = `${Math.max(0, Math.round(F.ehp))} / ${F.emax} HP`;
+  $('#hypeBar').style.width = F.hype + '%';
+}
+function renderMoves() {
+  const box = $('#moves'); box.innerHTML = '';
+  MOVES.forEach(m => {
+    const b = document.createElement('button'); b.type = 'button';
+    const locked = m.need && !learned(m.need);
+    b.className = 'btn move' + (m.kind === 'super' ? ' super' : '');
+    const notReady = m.kind === 'super' && F.hype < 100;
+    b.disabled = F.busy || locked || notReady || (m.kind === 'stretch' && F.stretch >= 3);
+    const tr = TRICKS.find(t => t.id === m.need);
+    b.innerHTML = `${m.name}<small>${locked ? `Teach ${tr.name} in the Academy` : notReady ? `Hype ${Math.round(F.hype)}%` : m.desc}</small>`;
+    b.onclick = () => { if (document.activeElement) document.activeElement.blur(); doMove(m); };
+    box.appendChild(b);
+  });
+}
+function startFight(i) {
+  const b = BOSSES[i], st = battleStats();
+  F.token++;
+  Object.assign(F, { active: true, i, boss: b, ehp: b.hp, emax: b.hp, php: st.hp, pmax: st.hp, st, hype: 0, stretch: 0, len: 90,
+    guard: false, stun: false, confused: false, weak: false, blind: false, busy: true, pOff: 0, pY: 0, eOff: 0, eY: 0, pFlash: 0, eFlash: 0,
+    fx: [], shake: 0, bun: false, windup: false, pRot: 0, pDead: false, eDead: false });
+  $('#sdSelect').hidden = true; $('#sdFight').hidden = false;
+  canv.sd.fit(); renderHud(); renderMoves(); log(b.intro); sfx.bark();
+  const tok = F.token;
+  setTimeout(() => { if (F.token === tok) playerTurn(); }, 1400);
+}
+$('#fleeBtn').onclick = () => { F.active = false; F.token++; currentPress = null; $('#sdMeter').hidden = true; $('#dodgeBtn').hidden = true; $('#sdFight').hidden = true; $('#sdSelect').hidden = false; renderSelect(); };
+function playerTurn() { F.busy = false; renderMoves(); renderHud(); log(`Your turn! What will ${S.name} do?`); }
+
+function tween(dur, fn) {
+  return new Promise(res => { const t0 = performance.now(); function f(now) { const p = Math.min(1, (now - t0) / dur); fn(p); if (p < 1) requestAnimationFrame(f); else res(); } requestAnimationFrame(f); });
+}
+function addFx(dur, draw) { return new Promise(r => F.fx.push({ t0: performance.now(), dur, draw, r })); }
+function floatText(x, y, text, color = '#2b1b10', size = 30) {
+  addFx(1000, (c, p) => { c.globalAlpha = 1 - p * p; c.font = `800 ${size}px "Baloo 2", sans-serif`; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText(text, x, y - p * 60); c.fillStyle = color; c.fillText(text, x, y - p * 60); c.globalAlpha = 1; });
+}
+const PX = 210, EX = 600, GY = 372;
+
+async function doMove(m) {
+  if (F.busy || !F.active) return;
+  const tok = F.token; F.busy = true; renderMoves();
+  const alive = () => F.active && F.token === tok;
+  if (m.kind === 'stretch') {
+    F.stretch++; sfx.stretch(); log(`${S.name} stretches! S-T-R-E-T-C-H! Next hit ×${(1 + 0.4 * F.stretch).toFixed(1)}`);
+    await wait(900);
+  } else if (m.kind === 'guard') {
+    F.guard = true; F.hype = Math.min(100, F.hype + 15); log(`${S.name} sits and stays, rock solid. The next hit is halved.`); sfx.ding();
+    await wait(900);
+  } else if (m.kind === 'trick') {
+    log(`${S.name} flops over and plays dead...`); await tween(400, p => F.pRot = -p * Math.PI * 0.9);
+    F.confused = Math.random() < 0.6; await wait(700); await tween(300, p => F.pRot = -(1 - p) * Math.PI * 0.9);
+  } else if (m.kind === 'heal') {
+    log(`${S.name} does a happy belly roll!`); await tween(600, p => F.pRot = p * Math.PI * 2); F.pRot = 0;
+    F.php = Math.min(F.pmax, F.php + 18); floatText(PX, 250, '+18', '#3f9a2c'); sfx.ding();
+  } else {
+    log(m.kind === 'super' ? 'Stop the needle on GOLD for maximum sausage!' : `${m.name}! Stop the needle on gold!`);
+    const q = await runMeter($('#sdMeter'), { zone: 0.3, center: 0.5, speed: 1.5 + F.i * 0.15 });
+    $('#sdMeter').hidden = true;
+    if (!alive()) return;
+    const mult = { perfect: 1.5, good: 1, miss: 0.55 }[q];
+    floatText(PX + 40, 200, q === 'perfect' ? 'PERFECT!' : q === 'good' ? 'Nice!' : 'Wobbly...', q === 'perfect' ? '#e09a00' : '#2b1b10', 34);
+    if (m.kind === 'bark') {
+      sfx.bark(); F.mouth = true;
+      await addFx(500, (c, p) => { c.strokeStyle = `rgba(255,255,255,${1 - p})`; c.lineWidth = 8; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(PX + 80 + p * 320 - i * 30, 300, 30 + i * 12 + p * 20, -0.9, 0.9); c.stroke(); } });
+      F.mouth = false;
+    } else if (m.kind === 'super') {
+      F.bun = true; log('HOT DOG MODE!!!'); sfx.stretch(); await wait(500); sfx.whoosh();
+      await tween(380, p => { F.pOff = p * 300; F.pY = -Math.sin(p * Math.PI) * 80; });
+    } else {
+      sfx.whoosh(); await tween(200, p => { F.pOff = p * 280; });
+      if (m.id === 'tail') { await tween(220, p => { F.pFlip = p < 0.5; }); F.pFlip = false; }
+    }
+    const dmg = Math.round(rand(m.dmg[0], m.dmg[1]) * mult * F.st.power * (1 + 0.4 * F.stretch) * (F.weak ? 0.7 : 1));
+    if (F.weak) log(`${S.name} is still a bit scared from the hiss...`);
+    F.weak = false; F.stretch = 0;
+    F.ehp = Math.max(0, F.ehp - dmg); F.eFlash = 1; F.shake = m.kind === 'super' ? 16 : 8; sfx.hit();
+    floatText(EX, 170, '-' + dmg, '#d4442e', m.kind === 'super' ? 52 : 38);
+    if (m.kind === 'super') { F.hype = 0; for (let i = 0; i < 14; i++) spark(EX + rand(-60, 60), 260 + rand(-60, 60)); }
+    else F.hype = Math.min(100, F.hype + 18 + (q === 'perfect' ? 10 : 0));
+    renderHud();
+    if (m.kind !== 'bark') await tween(320, p => { F.pOff = (1 - p) * F.pOff; F.pY = (1 - p) * F.pY; });
+    F.pOff = 0; F.pY = 0; F.bun = false;
+    if (m.kind === 'bark' && Math.random() < 0.35) { F.stun = true; floatText(EX, 130, 'STUNNED!', '#6a3fd0'); }
+  }
+  if (!alive()) return;
+  renderHud();
+  if (F.ehp <= 0) return fightWon();
+  await wait(500);
+  if (alive()) enemyTurn();
+}
+function spark(x, y) {
+  const a = rand(0, Math.PI * 2), r = rand(40, 110), col = pick(['#f2b705', '#ff6a2a', '#d4442e', '#fff27a']);
+  addFx(600, (c, p) => { circ(c, x + Math.cos(a) * r * p, y + Math.sin(a) * r * p, 8 * (1 - p)); fill(c, col); });
+}
+
+function launchAttack(type, dur) {
+  const from = { x: EX - 40, y: 270 }, to = { x: PX + 30, y: 330 };
+  if (type === 'swipe') return tween(dur, p => { F.eOff = -Math.sin(Math.min(1, p) * Math.PI / 2) * 290; });
+  if (type === 'suck') return addFx(dur, (c, p) => { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 4; for (let i = 0; i < 8; i++) { const yy = 200 + i * 22, s = (p * 2 + i * 0.13) % 1; c.beginPath(); c.moveTo(PX + 80 + s * 260, yy); c.lineTo(PX + 120 + s * 260, yy + (330 - yy) * 0.1); c.stroke(); } F.pOff = p * 120; });
+  const draw = {
+    acorn: (c, p) => { for (let i = 0; i < 3; i++) { const q = clamp(p * 1.3 - i * 0.15, 0, 1); if (!q) continue; const x = from.x + (to.x - from.x) * q, y = from.y + (to.y - from.y) * q - Math.sin(q * Math.PI) * 120; ell(c, x, y, 8, 10); fill(c, '#8a5a2b'); ell(c, x, y - 7, 9, 4); fill(c, '#5b3a1c'); } },
+    wave: (c, p) => { c.strokeStyle = `rgba(130,70,200,${1 - p * 0.5})`; c.lineWidth = 7; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(EX - 60 - p * 300 + i * 30, 250, 34 + i * 12, Math.PI - 0.9, Math.PI + 0.9); c.stroke(); } },
+    letters: (c, p) => { for (let i = 0; i < 8; i++) { const q = clamp(p * 1.4 - i * 0.05, 0, 1); if (!q) continue; const x = from.x + (to.x - from.x) * q, y = 190 + i * 18 + Math.sin(q * 10 + i) * 14; c.save(); c.translate(x, y); c.rotate(q * 8 + i); c.fillStyle = '#fff'; c.fillRect(-12, -8, 24, 16); c.strokeStyle = '#c9c1b2'; c.lineWidth = 2; c.strokeRect(-12, -8, 24, 16); c.restore(); } },
+    box: (c, p) => { const x = from.x + (to.x - from.x) * p, y = 120 + (to.y - 120) * p - Math.sin(p * Math.PI) * 140; c.save(); c.translate(x, y); c.rotate(p * 6); c.fillStyle = '#c8955a'; c.fillRect(-28, -24, 56, 48); c.fillStyle = '#e8c48a'; c.fillRect(-4, -24, 8, 48); c.restore(); },
+    dust: (c, p) => { for (let i = 0; i < 7; i++) { const x = EX - 80 - p * (340 - i * 10), y = 300 + Math.sin(i * 2) * 30; circ(c, x, y, 20 + i * 4 + p * 20); fill(c, `rgba(150,140,130,${0.65 - p * 0.3})`); } },
+  }[type];
+  return addFx(dur, draw);
+}
+function dodgePrompt(windowMs, type) {
+  return new Promise(res => {
+    const btn = $('#dodgeBtn'); let shown = false, done = false, t2 = null;
+    btn.hidden = false; btn.classList.remove('live'); btn.textContent = 'Get ready...'; F.windup = true;
+    const finish = (ok, msg) => {
+      if (done) return; done = true; clearTimeout(t1); clearTimeout(t2);
+      F.windup = false; btn.hidden = true; btn.onclick = null; currentPress = null;
+      floatText(PX, 220, msg, ok ? '#3f9a2c' : '#d4442e', 30);
+      if (ok) { sfx.ding(); tween(380, p => { F.pY = -Math.sin(p * Math.PI) * 110; }); }
+      res(ok);
+    };
+    const t1 = setTimeout(() => {
+      shown = true; btn.classList.add('live'); btn.textContent = 'DODGE!'; sfx.whoosh();
+      F.impact = launchAttack(type, windowMs + 160);
+      t2 = setTimeout(() => finish(false, 'Too slow!'), windowMs);
+    }, rand(600, 1500));
+    currentPress = () => shown ? finish(true, 'Dodged!') : finish(false, 'Too early!');
+    btn.onclick = currentPress;
+  });
+}
+async function enemyTurn() {
+  const b = F.boss, tok = F.token, alive = () => F.active && F.token === tok;
+  if (F.stun) { F.stun = false; log(`${b.name} is too dizzy to attack!`); await wait(1200); return alive() && playerTurn(); }
+  if (F.confused) { F.confused = false; log(`${b.name} thinks ${S.name} fainted and wanders off. Tricked!`); await wait(1300); return alive() && playerTurn(); }
+  if (F.confused === false && F.lastTrick) F.lastTrick = false;
+  let a = pick(b.attacks);
+  if (a.heal && F.ehp > F.emax * 0.6) a = b.attacks.find(x => x.dmg);
+  if (a.heal) {
+    log(`${b.name} uses ${a.name} and gets ${a.heal} HP back.`);
+    F.ehp = Math.min(F.emax, F.ehp + a.heal); floatText(EX, 170, '+' + a.heal, '#3f9a2c'); renderHud();
+    await wait(1300); return alive() && playerTurn();
+  }
+  log(`${b.name} gets ready to use ${a.name}!`);
+  const win = Math.round(F.st.dodge * (F.blind ? 0.7 : 1)); F.blind = false;
+  F.impact = null;
+  const dodged = await dodgePrompt(win, a.fx);
+  if (!alive()) return;
+  if (!F.impact) F.impact = launchAttack(a.fx, 320);
+  await F.impact; F.impact = null;
+  if (!alive()) return;
+  let dmg = a.dmg * rand(0.9, 1.15) * (dodged ? 0.3 : 1) * (F.guard ? 0.5 : 1);
+  dmg = Math.round(dmg); const guarded = F.guard; F.guard = false;
+  F.php = Math.max(0, F.php - dmg); F.pFlash = 1; F.shake = dodged ? 3 : 10; sfx.hit();
+  floatText(PX, 260, '-' + dmg, '#d4442e', 36);
+  if (dodged) F.hype = Math.min(100, F.hype + 10);
+  let msg = dodged ? `Dodged! Only ${dmg} damage.` : `Ouch! ${a.name} hit for ${dmg}.`;
+  if (guarded) msg += ' Sit & Stay blocked half.';
+  if (a.weaken && !dodged) { F.weak = true; msg += ` ${S.name} is a bit scared: next hit weaker.`; }
+  if (a.blind) { F.blind = true; msg += ' Dust in the eyes: the next dodge is harder!'; }
+  log(msg); renderHud();
+  await tween(300, p => { F.eOff *= (1 - p); F.pOff *= (1 - p); }); F.eOff = 0; F.pOff = 0;
+  if (F.php <= 0) return fightLost();
+  await wait(700);
+  if (alive()) playerTurn();
+}
+async function fightWon() {
+  const b = F.boss; F.eDead = true; sfx.win(); log(`${b.name} is defeated! ${S.name} wins!`);
+  const first = S.beaten <= F.i; S.beaten = Math.max(S.beaten, F.i + 1); S.jar += b.reward; save(); updateJar();
+  award(b.id); await wait(1300);
+  const hasNext = F.i + 1 < BOSSES.length;
+  const i = await modal({ title: 'Victory!', html: `<p>${N()} beat ${esc(b.name)}! +${b.reward} treats for the jar.</p>${first && hasNext ? `<p>Unlocked: <b>${esc(BOSSES[F.i + 1].name)}</b>.</p>` : ''}${!hasNext ? `<p class="tip"><b>Champion!</b> ${N()} defeated Sucktron 3000, the greatest enemy of every dog.</p>` : ''}`, choices: [...(hasNext ? [{ label: 'Next boss: ' + esc(BOSSES[F.i + 1].name), cls: 'primary' }] : []), { label: 'Back to the bosses', cls: hasNext ? 'ghost' : 'primary' }] });
+  if (hasNext && i === 0) startFight(F.i + 1); else $('#fleeBtn').click();
+}
+async function fightLost() {
+  F.pDead = true; sfx.lose(); log(`${S.name} is knocked out! Don't worry, just a bit dizzy.`); await wait(1300);
+  const st = battleStats(), tips = [];
+  if (S.stats.fit < 60) tips.push('Walks raise Fitness, which gives more HP.');
+  if (st.nLearned < 4) tips.push('Each trick learned in the Academy adds bite power and a new move.');
+  if (st.over) tips.push('A healthy weight makes dodging easier.');
+  if (S.stats.energy < 30) tips.push('A nap before battle makes dodging easier.');
+  tips.push('Stretch two or three times before a big hit, and save HOT DOG MODE for the end.');
+  const i = await modal({ title: 'Knocked out!', html: `<p>${esc(F.boss.name)} won this time.</p><p class="tip"><b>Battle tip:</b> ${tips.slice(0, 2).join(' ')}</p>`, choices: [{ label: 'Try again', cls: 'primary' }, { label: 'Back to the bosses', cls: 'ghost' }] });
+  if (i === 0) startFight(F.i); else $('#fleeBtn').click();
+}
+function fDraw(now, dt) {
+  const { ctx: c, W, H } = canv.sd, t = now / 1000;
+  c.save();
+  if (F.shake > 0 && !RM) { c.translate(rand(-F.shake, F.shake), rand(-F.shake, F.shake)); }
+  F.shake = Math.max(0, F.shake - dt * 40);
+  const g = c.createLinearGradient(0, 0, 0, 240); g.addColorStop(0, '#8fd0ff'); g.addColorStop(1, '#d8f1ff');
+  c.fillStyle = g; c.fillRect(-20, -20, W + 40, 260);
+  circ(c, 90, 70, 30); fill(c, '#ffd84a');
+  ell(c, 300 + Math.sin(t * 0.2) * 40, 80, 50, 16); fill(c, '#fff'); ell(c, 560 + Math.sin(t * 0.15) * 40, 110, 40, 12); fill(c, '#fff');
+  c.fillStyle = '#e8c48a'; c.fillRect(-20, 190, W + 40, 100);
+  c.fillStyle = '#d2a96c'; for (let i = 0; i < 30; i++) { c.fillRect(i * 32 - 10, 186, 4, 104); }
+  c.fillStyle = '#c59a5e'; c.fillRect(-20, 214, W + 40, 8); c.fillRect(-20, 258, W + 40, 8);
+  c.fillStyle = '#6cbf4a'; c.fillRect(-20, 286, W + 40, H);
+  c.fillStyle = '#62b240'; for (let i = 0; i < 12; i++) c.fillRect(i * 80 - 20, 286, 40, H);
+  // enemy
+  const eo = { windup: F.windup, hp: F.ehp / F.emax, angry: true };
+  c.save();
+  const ex = EX + F.eOff + (F.windup ? Math.sin(t * 40) * 3 : 0);
+  if (F.eDead) { c.globalAlpha = 0.5; c.translate(ex, GY); c.rotate(0.3); c.translate(-ex, -GY); }
+  F.boss.draw(c, ex, GY, t, eo);
+  if (F.eFlash > 0) { c.globalAlpha = F.eFlash * 0.6; c.globalCompositeOperation = 'source-atop'; }
+  c.restore(); F.eFlash = Math.max(0, F.eFlash - dt * 4);
+  if (F.eFlash > 0.05) { floatFlash(c, ex, GY, F.eFlash); }
+  // player
+  F.len += ((90 + F.stretch * 38) - F.len) * Math.min(1, dt * 8);
+  const px = PX + F.pOff;
+  if (F.bun && !RM) { for (let i = 0; i < 6; i++) { const fy = GY - 40 + rand(-25, 15); circ(c, px - 80 - i * 16 + rand(-6, 6), fy, 16 - i * 2); fill(c, i % 2 ? '#ff6a2a' : '#f2b705'); } }
+  c.save();
+  if (F.pDead) { c.globalAlpha = 0.6; }
+  drawDog(c, px, GY - 15 + F.pY, 1.3, S.coat, { t, len: F.len, mouth: F.mouth || F.bun, angry: true, earFlap: F.pOff > 10, bun: F.bun, facing: F.pFlip ? -1 : 1, rot: F.pRot || (F.pDead ? Math.PI : 0), walk: F.pOff > 10 && !F.bun, sleep: F.pDead });
+  c.restore();
+  if (F.pFlash > 0) { c.fillStyle = `rgba(212,68,46,${F.pFlash * 0.25})`; c.fillRect(0, 0, W, H); F.pFlash = Math.max(0, F.pFlash - dt * 3); }
+  if (F.guard) { c.strokeStyle = 'rgba(80,160,255,.7)'; c.lineWidth = 5; c.beginPath(); c.arc(px + 20, GY - 50, 110, -1, 1); c.stroke(); }
+  if (F.stretch) { c.fillStyle = '#2b1b10'; c.font = '800 22px "Baloo 2", sans-serif'; c.textAlign = 'center'; c.fillText('×' + (1 + 0.4 * F.stretch).toFixed(1), px, GY - 120); }
+  for (let i = F.fx.length - 1; i >= 0; i--) { const f = F.fx[i]; const p = (now - f.t0) / f.dur; if (p >= 1) { F.fx.splice(i, 1); f.r(); } else f.draw(c, Math.max(0, p)); }
+  c.restore();
+}
+function floatFlash(c, x, y, a) { c.save(); c.globalAlpha = a * 0.5; c.fillStyle = '#fff'; ell(c, x, y - 120, 120, 130); c.fill(); c.restore(); }
+
+// ---------- long dog dash ----------
+const D = { cols: 20, rows: 14, cell: 40, snake: [], prev: [], dir: { x: 1, y: 0 }, q: [], trees: [], flowers: [], treat: null, gold: null, score: 0, running: false, over: false, acc: 0, step: 150 };
+const dashSide = () => innerWidth > innerHeight && innerWidth >= 760;
+canv.dash = setupCanvas($('#dashCanvas'), 800, 560, {
+  room: () => $('#scr-dash').clientWidth - (dashSide() ? 280 : 0) - 12,
+  maxH: () => innerHeight - $('.topbar').offsetHeight - 110 - (dashSide() ? 0 : 270),
+});
+function freeCell(avoid) {
+  for (let k = 0; k < 500; k++) {
+    const p = { x: Math.floor(Math.random() * D.cols), y: Math.floor(Math.random() * D.rows) };
+    if (D.snake.some(s => s.x === p.x && s.y === p.y) || D.trees.some(s => s.x === p.x && s.y === p.y)) continue;
+    if (D.treat && D.treat.x === p.x && D.treat.y === p.y) continue;
+    if (avoid && avoid(p)) continue;
+    return p;
+  }
+  return { x: 0, y: 0 };
+}
+function dashReset() {
+  D.snake = [{ x: 5, y: 7 }, { x: 4, y: 7 }, { x: 3, y: 7 }]; D.prev = D.snake.map(s => ({ ...s }));
+  D.dir = { x: 1, y: 0 }; D.q = []; D.score = 0; D.over = false; D.running = false; D.acc = 0; D.step = 160; D.treat = null; D.gold = null;
+  D.trees = [];
+  for (let i = 0; i < 11; i++) D.trees.push(freeCell(p => (p.y >= 6 && p.y <= 8 && p.x < 12) || p.x === 0 || p.y === 0 || p.x === D.cols - 1 || p.y === D.rows - 1));
+  D.flowers = []; for (let i = 0; i < 26; i++) D.flowers.push({ x: rand(0, 800), y: rand(0, 560), c: pick(['#fff', '#ffd84a', '#ff8fb1']) });
+  D.treat = freeCell(); dashHud();
+}
+function dashHud() { $('#dScore').textContent = D.score; $('#dLen').textContent = D.snake.length; $('#dBest').textContent = S ? S.dashBest : 0; }
+function dashOverlay(title, text, btn) { $('#dOvTitle').textContent = title; $('#dOvText').innerHTML = text; $('#dashGo').textContent = btn; $('#dashOverlay').hidden = false; }
+function dashStart() { if (D.over) dashReset(); $('#dashOverlay').hidden = true; D.running = true; D.acc = 0; sfx.bark(); }
+$('#dashGo').onclick = dashStart;
+function dashTurn(dx, dy) {
+  if (!D.running) { if (!$('#dashOverlay').hidden) dashStart(); }
+  const last = D.q.length ? D.q[D.q.length - 1] : D.dir;
+  if ((last.x === -dx && last.y === -dy) || (last.x === dx && last.y === dy)) return;
+  if (D.q.length < 3) D.q.push({ x: dx, y: dy });
+}
+document.querySelectorAll('.dpad button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); const [x, y] = b.dataset.d.split(',').map(Number); dashTurn(x, y); }));
+(() => {
+  let sx = 0, sy = 0, on = false; const el = $('#scr-dash');
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; sx = e.clientX; sy = e.clientY; on = true; });
+  el.addEventListener('pointermove', e => {
+    if (!on) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) { Math.abs(dx) > Math.abs(dy) ? dashTurn(Math.sign(dx), 0) : dashTurn(0, Math.sign(dy)); sx = e.clientX; sy = e.clientY; }
+  });
+  addEventListener('pointerup', () => { on = false; });
+})();
+function dashStep() {
+  if (D.q.length) D.dir = D.q.shift();
+  const h = D.snake[0], n = { x: h.x + D.dir.x, y: h.y + D.dir.y };
+  D.prev = D.snake.map(s => ({ ...s }));
+  if (n.x < 0 || n.y < 0 || n.x >= D.cols || n.y >= D.rows) return dashEnd('Bonk!', `${S.name} ran into the fence.`);
+  if (D.trees.some(t => t.x === n.x && t.y === n.y)) return dashEnd('Wrapped round a tree!', `${S.name} is too long to go through trees.`);
+  const eatsTreat = D.treat && D.treat.x === n.x && D.treat.y === n.y;
+  const eatsGold = D.gold && D.gold.x === n.x && D.gold.y === n.y;
+  const body = eatsTreat || eatsGold ? D.snake : D.snake.slice(0, -1);
+  if (body.some(s => s.x === n.x && s.y === n.y)) return dashEnd('Tangled!', `${S.name} got tied up in their own long body.`);
+  D.snake.unshift(n);
+  if (eatsTreat) {
+    D.score++; sfx.eat(); D.treat = freeCell(); D.step = Math.max(80, 160 - D.score * 3);
+    if (!D.gold && Math.random() < 0.2) D.gold = { ...freeCell(), until: performance.now() + 5500 };
+  } else if (eatsGold) { D.score += 3; sfx.ding(); D.gold = null; }
+  else D.snake.pop();
+  if (D.snake.length >= 20) award('dash20');
+  if (D.snake.length >= 40) award('dash40');
+  dashHud();
+}
+function dashEnd(title, text) {
+  D.running = false; D.over = true; sfx.bonk();
+  const best = D.score > S.dashBest; if (best) S.dashBest = D.score;
+  S.jar += D.score; save(); updateJar(); dashHud();
+  dashOverlay(title, `${esc(text)}<br><b>${D.score} treats</b> collected, length ${D.snake.length}.${best && D.score ? ' A new best!' : ''}<br>+${D.score} treats in the treat jar for training.`, 'Play again');
+}
+function dashFrame(now, dt) {
+  if (D.running) {
+    D.acc += dt * 1000;
+    while (D.acc >= D.step && D.running) { D.acc -= D.step; dashStep(); }
+    if (D.gold && now > D.gold.until) D.gold = null;
+  }
+  const { ctx: c } = canv.dash, C = D.cell, t = now / 1000;
+  for (let y = 0; y < D.rows; y++) for (let x = 0; x < D.cols; x++) { c.fillStyle = (x + y) % 2 ? '#7cc457' : '#73bb4e'; c.fillRect(x * C, y * C, C, C); }
+  D.flowers.forEach(f => { circ(c, f.x, f.y, 3); fill(c, f.c); });
+  D.trees.forEach(tr => drawTree(c, tr.x * C + C / 2, tr.y * C + C / 2, C));
+  if (D.treat) drawBone(c, D.treat.x * C + C / 2, D.treat.y * C + C / 2, C, t, false);
+  if (D.gold) {
+    const left = (D.gold.until - now) / 5500;
+    drawBone(c, D.gold.x * C + C / 2, D.gold.y * C + C / 2, C * 1.1, t, true);
+    c.strokeStyle = '#f2b705'; c.lineWidth = 3; c.beginPath(); c.arc(D.gold.x * C + C / 2, D.gold.y * C + C / 2, C * 0.62, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); c.stroke();
+  }
+  const f = D.running ? Math.min(1, D.acc / D.step) : 1;
+  const pts = D.snake.map((s, i) => { const p = D.prev[i] || D.prev[D.prev.length - 1] || s; return { x: (p.x + (s.x - p.x) * f) * C + C / 2, y: (p.y + (s.y - p.y) * f) * C + C / 2 }; });
+  drawLongDog(c, pts, C, S.coat, t);
+}
+function drawTree(c, x, y, C) {
+  c.fillStyle = 'rgba(0,0,0,.18)'; ell(c, x + 4, y + 6, C * 0.5, C * 0.42); c.fill();
+  circ(c, x, y, C * 0.5); fill(c, '#2f7a32'); circ(c, x - C * 0.12, y - C * 0.12, C * 0.32); fill(c, '#3f9440'); circ(c, x - C * 0.18, y - C * 0.2, C * 0.12); fill(c, '#5cb055');
+}
+function drawBone(c, x, y, C, t, gold) {
+  c.save(); c.translate(x, y); c.rotate(-0.5); const s = 1 + Math.sin(t * 5) * 0.06; c.scale(s, s);
+  const col = gold ? '#f2b705' : '#fff6e3', w = C * 0.5, r = C * 0.13;
+  c.fillStyle = 'rgba(0,0,0,.18)'; rr(c, -w / 2 + 2, -r * 0.8 + 3, w, r * 1.6, r); c.fill();
+  rr(c, -w / 2, -r * 0.8, w, r * 1.6, r); fill(c, col);
+  [[-w / 2, -r * 0.8], [-w / 2, r * 0.8], [w / 2, -r * 0.8], [w / 2, r * 0.8]].forEach(([a, b]) => { circ(c, a, b, r); fill(c, col); });
+  if (gold) { c.fillStyle = '#fff'; c.fillRect(-3, -r * 2.6, 3, 3); c.fillRect(w / 2, -r * 2.2, 3, 3); }
+  c.restore();
+}
+// Top-down long dog through pts, head first.
+function drawLongDog(c, pts, C, coatKey, t) {
+  const k = COATS[coatKey] || COATS.red, n = pts.length; if (n < 2) return;
+  const dirAt = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; const dx = a.x - b.x, dy = a.y - b.y, l = Math.hypot(dx, dy) || 1; return { x: dx / l, y: dy / l }; };
+  const legs = [1, n - 2];
+  legs.forEach((i, j) => {
+    const d = dirAt(i), p = pts[i], w = Math.sin(t * 16 + j) * C * 0.1;
+    [-1, 1].forEach(sd => { ell(c, p.x - d.y * sd * C * 0.36 + d.x * w * sd, p.y + d.x * sd * C * 0.36 + d.y * w * sd, C * 0.12, C * 0.12); fill(c, k.tan ? k.light : k.dark); });
+  });
+  const tl = pts[n - 1], td = dirAt(n - 1), wag = Math.sin(t * 14) * C * 0.25;
+  c.strokeStyle = k.base; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = C * 0.16;
+  c.beginPath(); c.moveTo(tl.x, tl.y); c.quadraticCurveTo(tl.x - td.x * C * 0.4, tl.y - td.y * C * 0.4, tl.x - td.x * C * 0.6 - td.y * wag, tl.y - td.y * C * 0.6 + td.x * wag); c.stroke();
+  c.lineWidth = C * 0.62; c.beginPath(); c.moveTo(pts[n - 1].x, pts[n - 1].y);
+  for (let i = n - 2; i >= 0; i--) c.lineTo(pts[i].x, pts[i].y);
+  c.strokeStyle = k.base; c.stroke();
+  if (k.spots) pts.forEach((p, i) => { if (i % 2 && i > 0) { ell(c, p.x + Math.sin(i) * C * 0.12, p.y + Math.cos(i) * C * 0.1, C * 0.14, C * 0.09, i); fill(c, k.spots[i % 4 > 1 ? 1 : 0]); } });
+  c.lineWidth = C * 0.14; c.strokeStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.moveTo(pts[n - 1].x, pts[n - 1].y); for (let i = n - 2; i >= 1; i--) c.lineTo(pts[i].x, pts[i].y); c.stroke();
+  const h = pts[0], hd = dirAt(0), a = Math.atan2(hd.y, hd.x);
+  c.save(); c.translate(h.x, h.y); c.rotate(a);
+  ell(c, C * 0.4, 0, C * 0.26, C * 0.18); fill(c, k.tan ? k.light : k.base);
+  ell(c, 0, 0, C * 0.38, C * 0.35); fill(c, k.base);
+  const flap = Math.sin(t * 16) * 0.25;
+  ell(c, -C * 0.06, -C * 0.36, C * 0.2, C * 0.12, -0.4 + flap); fill(c, k.dark);
+  ell(c, -C * 0.06, C * 0.36, C * 0.2, C * 0.12, 0.4 - flap); fill(c, k.dark);
+  circ(c, C * 0.16, -C * 0.14, C * 0.07); fill(c, '#1a0f0a'); circ(c, C * 0.16, C * 0.14, C * 0.07); fill(c, '#1a0f0a');
+  circ(c, C * 0.18, -C * 0.16, C * 0.025); fill(c, '#fff'); circ(c, C * 0.18, C * 0.12, C * 0.025); fill(c, '#fff');
+  if (k.tan) { circ(c, C * 0.06, -C * 0.2, C * 0.04); fill(c, k.light); circ(c, C * 0.06, C * 0.2, C * 0.04); fill(c, k.light); }
+  circ(c, C * 0.64, 0, C * 0.08); fill(c, k.nose);
+  c.restore();
+}
+
+// ---------- main loop ----------
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  try {
+    if (cur === 'setup') setupDraw(now);
+    else if (cur === 'hub') hubDraw(now);
+    else if (cur === 'academy') acDraw(now, dt);
+    else if (cur === 'showdown' && F.active) fDraw(now, dt);
+    else if (cur === 'dash') dashFrame(now, dt);
+  } catch (e) { console.error(e); }
+  requestAnimationFrame(frame);
+}
+if (S && S.name) show('hub'); else show('setup');
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+
+</body>
+</html>
