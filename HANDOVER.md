@@ -16,7 +16,7 @@ installed on their Samsung tablets as apps.
 | Folder | Game | For | Cache |
 |---|---|---|---|
 | `scavenger/` | Desert Scavenger | | `scavenger-v1` |
-| `sharks/` | Shark Reef, with Shark Dentist | Alex (younger, loves sharks) | `sharks-v4` |
+| `sharks/` | Shark Reef, with Shark Dentist | Alex (younger, loves sharks) | `sharks-v5` |
 | `bigblue/` | Big Blue: whales, dolphins, seals, penguins | Alex | `bigblue-v2` |
 | `goobers/` | Goober Chaos, a silly lab sandbox | | `goobers-v1` |
 | `longdog/` | Long Dog Games: three wiener dog games | Josh (10) | `longdog-v1` |

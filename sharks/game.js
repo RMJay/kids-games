@@ -582,7 +582,7 @@ const tabOpen = i => i < LAST_HAB || unlocked > LAST_HAB;
 
 // ================= DRAWING: SHARKS =================
 function tailLen(sp) { return sp.tail === 'thresher' ? 0.62 : sp.tail === 'long' ? 0.36 : 0.24; }
-const frontOf = sp => sp.snout === 'saw' ? 0.81 : sp.snout === 'goblin' ? 0.7 : 0.5;
+const frontOf = sp => sp.snout === 'saw' ? 0.81 : sp.snout === 'goblin' ? 0.7 : sp.whorl ? 0.55 : 0.5;
 
 // the pectoral fin on one side (s = 1 or -1), and where its tip is
 function finPath(sp, L, w, s) {
@@ -763,6 +763,9 @@ function drawShark(sp, x, y, L, ang, wag, sil = false, shadow = 0.18) {
     if (sp.spines) { ctx.fillStyle = '#e8e2cc'; ctx.beginPath(); ctx.moveTo(0.1 * L, 0); ctx.lineTo(0.06 * L, -0.012 * L); ctx.lineTo(0.06 * L, 0.012 * L); ctx.fill(); }
   }
 
+  // Helicoprion's spiral of teeth, in the middle of its bottom jaw
+  if (sp.whorl) drawWhorl(0.43 * L, 0, 0.1 * L, sil ? dark : '#ece3cc', sil ? dark : shade(sp.body, -0.4));
+
   // hammerhead
   let eyeX = 0.39 * L, eyeY = w * (b > 0.9 ? 0.85 : 0.62);
   if (sp.head === 'hammer') {
@@ -781,6 +784,26 @@ function drawShark(sp, x, y, L, ang, wag, sil = false, shadow = 0.18) {
       if (L > 70) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(eyeX + er * 0.3, s * eyeY - er * 0.3, er * 0.35, 0, 7); ctx.fill(); }
     }
   }
+  ctx.restore();
+}
+
+// a spiral of teeth (Helicoprion's tooth whorl), r across, new big teeth on the outside
+function drawWhorl(x, y, r, tooth, line, lw = Math.max(1, r * 0.05)) {
+  const turns = 2.6, end = turns * 2 * Math.PI, at = a => r * 0.12 + r * 0.74 * a / end;
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = line; ctx.beginPath(); ctx.arc(0, 0, at(end), 0, 7); ctx.fill();
+  ctx.fillStyle = tooth;
+  for (let a = 0.6; a < end; a += 0.5 + 0.12 * (end - a) / end) {   // closer together near the middle
+    const rr = at(a), h = r * 0.07 + rr * 0.32, c = Math.cos(a), sn = Math.sin(a), tc = -sn, ts = c;
+    ctx.beginPath();
+    ctx.moveTo(c * rr - tc * h * 0.45, sn * rr - ts * h * 0.45);
+    ctx.lineTo(c * (rr + h) + tc * h * 0.25, sn * (rr + h) + ts * h * 0.25);   // pointing out, bent forward
+    ctx.lineTo(c * rr + tc * h * 0.45, sn * rr + ts * h * 0.45);
+    ctx.fill();
+  }
+  ctx.strokeStyle = tooth; ctx.lineWidth = lw; ctx.beginPath();
+  for (let a = 0; a <= end; a += 0.1) { const rr = at(a); a ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(rr, 0); }
+  ctx.stroke();
   ctx.restore();
 }
 

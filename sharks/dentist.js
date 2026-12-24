@@ -4,6 +4,7 @@
 // is found on the beach, and you say whose it is. Uses game.js's helpers.
 
 const DENT_SHARKS = Object.keys(TEETH).map(id => BY[id]);
+const PATIENT_SHARKS = DENT_SHARKS.filter(s => !TEETH[s.id].dugUp);   // the rest are only dug up
 let teethGot = new Set(store.get('sharkTeeth', []).filter(id => TEETH[id]));
 const PATIENTS = 5, MYSTERY_AT = 2;   // which patient of a visit is a mystery tooth instead
 let dent = null;
@@ -12,7 +13,7 @@ let teethSel = null;   // the tooth picked in the collection
 // ================= TEETH =================
 // A tooth's crown, one unit tall, standing on y = 0 and pointing up (-y).
 const TOOTH_W = { tri: 1, smoothTri: 1, mega: 1.16, cockscomb: 1.1, dagger: 0.44, nail: 0.24, fang: 0.44,
-  trident: 0.9, comb: 1.5, cladodont: 1, molar: 1, crusher: 1, cookie: 1.8, hook: 0.6, greenland: 1 };
+  trident: 0.9, comb: 1.5, whorl: 1.1, cladodont: 1, molar: 1, crusher: 1, cookie: 1.8, hook: 0.6, greenland: 1 };
 // a straight edge with saw-teeth along it (n of them, amp high)
 function sawEdge(p, x1, y1, x2, y2, n, amp) {
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), nx = dy / len, ny = -dx / len;
@@ -86,6 +87,12 @@ function drawTooth(shape, x, y, s, rot = 0, o = {}) {
     ctx.quadraticCurveTo(-w, 0.36, -w * 0.45, 0.32); ctx.quadraticCurveTo(0, 0.18, w * 0.45, 0.32);
     ctx.quadraticCurveTo(w, 0.36, w, 0); ctx.fill();
   }
+  if (shape === 'whorl') {   // a whole spiral of teeth, not one tooth: no root
+    if (o.ghost) { ctx.setLineDash([0.08, 0.06]); ctx.strokeStyle = 'rgba(255,240,150,.9)'; ctx.lineWidth = 3 / s;
+                   ctx.beginPath(); ctx.arc(0, -0.5, 0.55, 0, 7); ctx.stroke(); }
+    else drawWhorl(0, -0.5, 0.55, o.fossil ? '#8a7c6c' : '#fffdf6', o.fossil ? '#2e2925' : '#a89c80', 0.03);
+    ctx.restore(); return;
+  }
   const c = crown(shape);
   if (o.ghost) {
     ctx.setLineDash([0.08, 0.06]); ctx.strokeStyle = 'rgba(255,240,150,.9)'; ctx.lineWidth = 3 / s; ctx.stroke(c);
@@ -108,14 +115,18 @@ function drawTooth(shape, x, y, s, rot = 0, o = {}) {
 function drawToothFit(id, cx, cy, box, o = {}) {
   const T = TEETH[id], w = TOOTH_W[T.shape];
   const s = Math.min(box / 1.45, box / (w * 1.1)) * (T.tiny ? 0.55 : 1);
-  drawTooth(T.shape, cx, cy + s * 0.5, s, 0, { root: true, fossil: T.fossil, ...o });
+  drawTooth(T.shape, cx, cy + s * 0.5, s, 0, { root: T.shape !== 'whorl', fossil: T.fossil, ...o });
 }
 
 // ================= THE CLINIC =================
 function openClinic() {
   // patients not in the collection come first
-  const fresh = shuffle(DENT_SHARKS.filter(s => !teethGot.has(s.id))), old = shuffle(DENT_SHARKS.filter(s => teethGot.has(s.id)));
+  const fresh = shuffle(PATIENT_SHARKS.filter(s => !teethGot.has(s.id))), old = shuffle(PATIENT_SHARKS.filter(s => teethGot.has(s.id)));
   dent = { queue: [...fresh, ...old].slice(0, PATIENTS), n: 0, got: [], helped: 0 };
+  // a tooth that's only ever dug up can be the mystery one, always until it's collected
+  const dug = shuffle(DENT_SHARKS.filter(s => TEETH[s.id].dugUp));
+  const find = dug.find(s => !teethGot.has(s.id)) || (Math.random() < 0.3 && dug[0]);
+  if (find) dent.queue[MYSTERY_AT] = find;
   sfx.click(); setState('dent'); nextPatient();
 }
 function nextPatient() {
@@ -135,7 +146,7 @@ function nextPatient() {
   dent.gunk = spots.slice(0, 6).map(k => ({ x: k.x + rand(-8, 8), y: k.y + (k.upper ? 1 : -1) * k.s * 0.4, r: rand(16, 24),
                                            dirt: 1, hue: pick([95, 40, 25]), seed: Math.random() * 1000 }));
   const n = dent.T.shape === 'cookie' || TEETH[sp.id].tiny ? 3 : dent.n < 2 ? 3 : 4;
-  const others = shuffle(DENT_SHARKS.filter(s => TEETH[s.id].group !== dent.T.group)).slice(0, n - 1);
+  const others = shuffle(PATIENT_SHARKS.filter(s => TEETH[s.id].group !== dent.T.group)).slice(0, n - 1);
   dent.options = shuffle([sp, ...others]);
   spot(sp);
   speak('Next patient: ' + aOrAn(sp.name) + '! Rub its teeth with your finger to scrub them clean.');
@@ -438,13 +449,14 @@ function drawTeethBook() {
   ctx.fillStyle = '#021626'; ctx.fillRect(0, 0, W, H);
   backButton(() => setState('dentMenu'));
   title('TOOTH COLLECTION: ' + teethGot.size + ' of ' + DENT_SHARKS.length, 42, 28);
+  const rowH = Math.min(116, 464 / Math.ceil(DENT_SHARKS.length / 4)), box = Math.min(80, rowH - 16);
   DENT_SHARKS.forEach((sp, i) => {
-    const r = { x: 26 + (i % 4) * 230, y: 66 + Math.floor(i / 4) * 116, w: 218, h: 106 }, got = teethGot.has(sp.id);
+    const r = { x: 26 + (i % 4) * 230, y: 66 + Math.floor(i / 4) * rowH, w: 218, h: rowH - 10 }, got = teethGot.has(sp.id);
     ctx.fillStyle = teethSel === sp ? 'rgba(127,224,255,.25)' : 'rgba(255,255,255,.07)';
     ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 12); ctx.fill();
     if (teethSel === sp) { ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke(); }
-    if (got) drawToothFit(sp.id, r.x + 52, r.y + r.h / 2, 80);
-    else { ctx.globalAlpha = 0.25; drawToothFit(sp.id, r.x + 52, r.y + r.h / 2, 80, { ghost: true }); ctx.globalAlpha = 1; }
+    if (got) drawToothFit(sp.id, r.x + 52, r.y + r.h / 2, box);
+    else { ctx.globalAlpha = 0.25; drawToothFit(sp.id, r.x + 52, r.y + r.h / 2, box, { ghost: true }); ctx.globalAlpha = 1; }
     ctx.textAlign = 'left'; ctx.fillStyle = got ? '#fff' : 'rgba(255,255,255,.4)';
     ctx.font = 'bold 15px system-ui';
     const ls = lines(got ? sp.name : '???', r.w - 110);
