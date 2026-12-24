@@ -72,9 +72,13 @@ cv.addEventListener('pointermove', e => {
   setPointer(e);
   if (e.pointerType === 'mouse' || e.buttons) { mouse.active = true; lastInput = 'mouse'; }
   if (state === 'dent' && e.buttons) scrubAt(mouse.x, mouse.y);
+  if (SCREENS[state] && SCREENS[state].drag && e.buttons) SCREENS[state].drag(mouse.x, mouse.y);
 });
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') mouse.active = false; });
-const pointerEnd = e => { if (e.pointerType !== 'mouse') mouse.active = false; };
+const pointerEnd = e => {
+  if (e.pointerType !== 'mouse') mouse.active = false;
+  if (SCREENS[state] && SCREENS[state].release) { setPointer(e); SCREENS[state].release(mouse.x, mouse.y); }
+};
 cv.addEventListener('pointerup', pointerEnd);
 cv.addEventListener('pointercancel', pointerEnd);
 cv.addEventListener('pointerdown', e => {
@@ -83,6 +87,7 @@ cv.addEventListener('pointerdown', e => {
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
   for (let i = hits.length - 1; i >= 0; i--) if (inRect(mouse, hits[i].r)) { hits[i].fn(); return; }
   if (state === 'dent') { scrubAt(mouse.x, mouse.y); return; }
+  if (SCREENS[state]) { if (SCREENS[state].tap) SCREENS[state].tap(mouse.x, mouse.y); return; }
   if (state === 'play' || state === 'free') {
     mouse.active = true; lastInput = 'mouse';
     if (state === 'free') tapFriend();
@@ -185,8 +190,11 @@ function sizeWords(m) {
 
 // ================= STATE =================
 // menu, levels, diffPick, play, evolve, over, complete, free, book, detail, quizMenu, quiz, quizEnd,
-// dentMenu, dent, dentEnd, teeth (Shark Dentist, in dentist.js)
+// dentMenu, dent, dentEnd, teeth (Shark Dentist, in dentist.js), and the SCREENS below
 let state = 'menu', stateT = 0, t = 0;
+// The games in their own files (keeper.js, tunnel.js, arena.js) add their screens here:
+// SCREENS[name] = { draw, update, back, tap(x, y), drag(x, y), release(x, y) }. Only draw is needed.
+const SCREENS = {};
 function setState(s) { state = s; stateT = t; }
 const settled = () => t - stateT > 30;   // so a tap meant for the last screen doesn't skip this one
 
@@ -240,6 +248,7 @@ function onAction() {
 }
 function goBack() {
   hush();
+  if (SCREENS[state]) { if (SCREENS[state].back) SCREENS[state].back(); else setState('menu'); return; }
   if (state === 'detail') setState('book');
   else if (state === 'book') setState(book.from);
   else if (state === 'play' || state === 'over' || state === 'complete' || state === 'diffPick') setState('levels');
@@ -311,6 +320,7 @@ function update() {
   if (bubble && --bubble.life <= 0) bubble = null;
   if (state === 'menu') { updateParade(); return; }
   if (state === 'dent') { updateDent(); return; }
+  if (SCREENS[state]) { if (SCREENS[state].update) SCREENS[state].update(); return; }
   if (state !== 'play' && state !== 'free') return;
   const grow = state === 'play', L = lenOf(me);
 
@@ -1179,8 +1189,7 @@ function button(r, label, fn, o = {}) {
   const size = o.size || 18;
   if (o.sub) {
     fitText(label, r.x + r.w / 2, r.y + r.h / 2 - 2, r.w - 16, size);
-    ctx.font = '14px system-ui'; ctx.globalAlpha = 0.85;
-    ctx.fillText(o.sub, r.x + r.w / 2, r.y + r.h / 2 + 20); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.85; fitText(o.sub, r.x + r.w / 2, r.y + r.h / 2 + 20, r.w - 14, 14, 'normal'); ctx.globalAlpha = 1;
   } else {
     ctx.font = `bold ${size}px system-ui`;
     const ls = lines(label, r.w - 20);
@@ -1285,26 +1294,28 @@ function drawMenu() {
   for (const p of parade) drawShark(p.sp, p.x, p.y, lenOf(p.sp), p.dir > 0 ? 0 : Math.PI, p.wag);
   dim(0.55);
   ctx.textAlign = 'center';
-  ctx.font = 'bold 66px system-ui'; ctx.fillStyle = '#7fe0ff';
-  ctx.fillText('SHARK REEF', W / 2, 115);
+  ctx.font = 'bold 62px system-ui'; ctx.fillStyle = '#7fe0ff';
+  ctx.fillText('SHARK REEF', W / 2, 100);
   ctx.font = '21px system-ui'; ctx.fillStyle = '#e8f7ff';
-  ctx.fillText('Swim, grow, explore, and become a shark expert!', W / 2, 155);
-  const bw = 330, bh = 84, gx = 16, x0 = W / 2 - bw - gx / 2, y0 = 182, x1 = x0 + bw + gx, row = bh + gx;
+  ctx.fillText('Swim, grow, explore, and become a shark expert!', W / 2, 140);
+  const bw = 330, bh = 70, gx = 12, x0 = W / 2 - bw - gx / 2, y0 = 172, x1 = x0 + bw + gx, row = bh + gx;
   const go = s => () => { sfx.click(); setState(s); };
-  button({ x: x0, y: y0, w: bw, h: bh }, '\u{1F988} Swim & Grow', go('levels'),
-         { size: 25, sub: 'Eat, grow, and visit ' + HABITATS.length + ' places' });
-  button({ x: x1, y: y0, w: bw, h: bh }, '\u2753 Shark Quiz', go('quizMenu'),
-         { size: 25, sub: 'How much do you know?', bg: '#7fd8ff' });
-  button({ x: x0, y: y0 + row, w: bw, h: bh }, '\u{1F9B7} Shark Dentist', go('dentMenu'),
-         { size: 25, sub: 'Clean teeth and find the right tooth', bg: '#e6b3ff' });
-  button({ x: x1, y: y0 + row, w: bw, h: bh }, '\u{1F30A} Free Swim', () => { sfx.click(); openBook('pick'); },
-         { size: 25, sub: 'Be any shark you have found', bg: '#8ee6b0' });
-  button({ x: x0, y: y0 + 2 * row, w: 2 * bw + gx, h: bh }, '\u{1F4D6} Sharkopedia', () => { sfx.click(); openBook('look'); },
-         { size: 25, sub: 'Read all about your sharks', bg: '#ffb38a' });
+  const items = [
+    ['\u{1F988} Swim & Grow', go('levels'), 'Eat, grow, and visit ' + HABITATS.length + ' places', null],
+    ['\u2753 Shark Quiz', go('quizMenu'), 'How much do you know?', '#7fd8ff'],
+    ['\u2694\uFE0F Shark Arena', go('arenaMenu'), 'Battles and Shark Trumps', '#ff9ec4'],
+    ['\u{1F3DB}\uFE0F Shark Tunnel', () => startTunnel(), 'Spot sharks swimming over you', '#9fb8ff'],
+    ['\u{1FAA3} Aquarium Keeper', go('keeperMenu'), 'Feed and look after the sharks', '#ffe08a'],
+    ['\u{1F9B7} Shark Dentist', go('dentMenu'), 'Clean teeth and find the right tooth', '#e6b3ff'],
+    ['\u{1F30A} Free Swim', () => { sfx.click(); openBook('pick'); }, 'Be any shark you have found', '#8ee6b0'],
+    ['\u{1F4D6} Sharkopedia', () => { sfx.click(); openBook('look'); }, 'Read all about your sharks', '#ffb38a'],
+  ];
+  items.forEach(([label, fn, sub, bg], i) =>
+    button({ x: i % 2 ? x1 : x0, y: y0 + Math.floor(i / 2) * row, w: bw, h: bh }, label, fn, { size: 23, sub, bg }));
   ctx.font = '17px system-ui'; ctx.fillStyle = 'rgba(232,247,255,.85)'; ctx.textAlign = 'center';
-  ctx.fillText('Sharks found: ' + seen.size + ' of ' + SPECIES.length, W / 2, 498);
-  muteButton(W / 2 - 170, 520);
-  button({ x: W / 2 - 90, y: 520, w: 260, h: 30 }, 'Read to me: ' + (readAloud ? 'On' : 'Off'),
+  ctx.fillText('Sharks found: ' + seen.size + ' of ' + SPECIES.length, W / 2, 517);
+  muteButton(W / 2 - 170, 534);
+  button({ x: W / 2 - 90, y: 534, w: 260, h: 30 }, 'Read to me: ' + (readAloud ? 'On' : 'Off'),
          () => { readAloud = !readAloud; store.set('sharkReadAloud', readAloud); if (readAloud) speak('I will read to you!'); else hush(); },
          { ...smallBtn, size: 13 });
 }
@@ -1662,6 +1673,7 @@ function draw() {
     case 'dent': drawDent(); break;
     case 'dentEnd': drawDentEnd(); break;
     case 'teeth': drawTeethBook(); break;
+    default: if (SCREENS[state]) SCREENS[state].draw();
   }
 }
 

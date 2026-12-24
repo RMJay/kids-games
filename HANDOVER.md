@@ -16,7 +16,7 @@ installed on their Samsung tablets as apps.
 | Folder | Game | For | Cache |
 |---|---|---|---|
 | `scavenger/` | Desert Scavenger | | `scavenger-v1` |
-| `sharks/` | Shark Reef, with Shark Dentist | Alex (younger, loves sharks) | `sharks-v6` |
+| `sharks/` | Shark Reef: Swim & Grow, quiz, Arena, Tunnel, Keeper, Dentist | Alex (younger, loves sharks) | `sharks-v7` |
 | `bigblue/` | Big Blue: whales, dolphins, seals, penguins | Alex | `bigblue-v2` |
 | `goobers/` | Goober Chaos, a silly lab sandbox | | `goobers-v1` |
 | `longdog/` | Long Dog Games: three wiener dog games | Josh (10) | `longdog-v1` |
@@ -53,8 +53,11 @@ Every folder is the same:
 
 Alex's shark game. Files: `data.js` (places, sharks, quiz questions,
 teeth), `game.js` (Swim & Grow, Free Swim, the quiz, the Sharkopedia),
-`dentist.js` (Shark Dentist). Facts are written for a young shark expert:
-short, and true.
+`dentist.js` (Shark Dentist), `arena.js` (Shark Arena), `tunnel.js`
+(Shark Tunnel), `keeper.js` (Aquarium Keeper). Facts are written for a
+young shark expert: short, and true. The extra games plug in through
+`SCREENS` in `game.js` (draw, update, tap, drag, release, back for each
+screen), so a new game is a new file plus a menu button.
 
 - **Swim & Grow:** 7 places, in this order: Coral Reef, Sandy Shores,
   Kelp Forest, Open Ocean, Icy North, Deep Sea, Ancient Seas (the
@@ -68,9 +71,26 @@ short, and true.
 - **Quiz:** 157 questions in `FACTS` (`d`: 1 Pup, 2 Hunter, 3 Expert),
   plus questions made from the shark data. Three 10-question quizzes,
   and Shark Streak: it goes on until you miss 3, and gets harder as you go.
+- **Shark Arena** (`arena.js`): turn-based battles. Pick 3 sharks you've
+  found and beat 8 teams in turn (Reef Rumble up to the Champions). Stats
+  come from the real shark: energy from its length, a bite and a speed
+  score, and a special move based on something it really does (thresher
+  Tail Whip, swell shark Puff Up, goblin Jaw Launch...), with the true
+  fact shown when it's used. Robots played hundreds of battles to put the
+  teams in order of difficulty. Also **Shark Trumps**, a card game:
+  Length, Bite, Speed, Weirdness.
+- **Shark Tunnel** (`tunnel.js`): sharks, rays, a sawfish, a sea turtle
+  and a grouper swim over an aquarium's glass tunnel. Tap everything on
+  the spotting list. Lists get longer each visit, and from visit 3 show
+  only shadows.
+- **Aquarium Keeper** (`keeper.js`): a day at a time. Drag each shark's
+  food to it on a pole (the right food, its own share, and keep it from
+  the bossy shark once that one is full), scrub algae off the glass, then
+  a vet check-up. A new shark arrives each day (14 in all).
 - Saved in localStorage: `sharkSeen2`, `sharkDone`, `sharkStars` (each
   place's difficulties won), `sharkQuizBest` (the 4th number is the
-  streak). The old `sharkUnlocked` count is only read, so places opened
+  streak), `sharkArenaWon`, `sharkArenaTeam`, `sharkTrumpsBest`,
+  `sharkTunnelVisits`, `sharkKeeperDay`. The old `sharkUnlocked` count is only read, so places opened
   before the new ones were added stay open.
 - Added 2026-12-24, after the family's trip to SeaWorld: Sandy Shores (the
   sharks you see in aquarium tanks and touch pools: bamboo, sand tiger,
@@ -80,10 +100,9 @@ short, and true.
 ### Ideas for expansions
 
 - A ray touch pool: stroke cownose rays gently with two fingers.
-- An aquarium keeper game: feed each shark its own food on a pole, and
-  give check-ups.
 - A rescue game: help a stranded animal get better and go back to the sea.
 - Rays and sawfish as a new place (they're shark cousins).
+- Arena: two players on one tablet, and new specials for rays.
 
 ## Long Dog Games (`longdog/`)
 
